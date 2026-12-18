@@ -9,7 +9,7 @@
 - **Strong Verification Only:** For bugs, write a failing repro test first before fixing. Never weaken or delete existing assertions. Ban hollow tests (`is not None`, `toBeTruthy()`, mock-only call counts).
 
 ## Mandatory Finish Line
-1. Run the repo's single canonical verify command (e.g., `make verify` or `npm run verify`) before declaring work done.
+1. Run the repo's single canonical verify command (e.g., `make verify` or `npm run verify`) and `check-boundaries` before declaring work done.
 2. Update `PROJECT_MAP.md` if containers, front doors, or dependencies changed.
 3. Close every substantive task with a compact **Human Verification Card**:
    - **1. Blast Radius:** containers/files touched + exact contract diff or `None`.
