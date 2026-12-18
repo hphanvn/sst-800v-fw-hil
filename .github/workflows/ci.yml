@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  linux-sil-and-arm:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc-arm-none-eabi binutils-arm-none-eabi
+          python3 -m pip install --upgrade pip
+          pip install -r bench_ui/requirements.txt
+
+      - name: Build Host Release & Unit Tests
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+          ./build/sst_unit_tests
+
+      - name: Build ASan + UBSan & Unit Tests
+        run: |
+          cmake -B build-asan -DCMAKE_BUILD_TYPE=Debug -DSST_ENABLE_SANITIZERS=ON
+          cmake --build build-asan -j
+          ./build-asan/sst_unit_tests
+
+      - name: Zero-Heap & Portability Check
+        run: python3 tests/unit/check_zero_heap.py --lib build/libsst_firmware_core.a
+
+      - name: Zero-Heap & Portability Check
+        run: python tests/unit/check_zero_heap.py
+
+      - name: Run 12 SIL Fault-Injection Tests
+        run: SST_SIM_LIB=$PWD/build/libsst_sim.so pytest -v tests/sil/test_fault_injection.py
+
+      - name: Run Web UI & Black-Box Smoke Test
+        run: SST_SIM_LIB=$PWD/build/libsst_sim.so pytest -v tests/sil/test_ui_bridge.py
+
+      - name: Cross-Compile STM32H743 Supervisor ELF
+        run: |
+          cmake -B build-arm -DCMAKE_TOOLCHAIN_FILE=firmware/hal/stm32/arm-none-eabi.cmake -DSST_BUILD_ARM=ON
+          cmake --build build-arm -j
+          arm-none-eabi-size build-arm/supervisor_stm32h743.elf
+          python3 tests/unit/check_zero_heap.py --nm arm-none-eabi-nm --lib build-arm/libsst_firmware_core.a
+
+  windows-msvc-sil:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pytest
+        run: python -m pip install pytest
+
+      - name: Build MSVC Release & Unit Tests
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release
+          .\build\Release\sst_unit_tests.exe
+
+      - name: Zero-Heap & Portability Check
+        run: python tests/unit/check_zero_heap.py
+
+      - name: Run 12 SIL Fault-Injection Tests
+        run: |
+          $env:SST_SIM_LIB = "$PWD\build\Release\sst_sim.dll"
+          pytest -v tests/sil/test_fault_injection.py

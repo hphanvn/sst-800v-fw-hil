@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MV-SST-800V — 1 MW Solid-State Transformer HIL Bench</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="proof-bar" aria-label="Firmware telemetry proof strip">
+    <div class="brand">
+      <span class="brand-title">MV-SST-800V</span>
+      <span class="brand-sub">1 MW · 1200V→800V DC · 50 kHz SiC DAB</span>
+    </div>
+
+    <div class="proof-metrics">
+      <div class="metric-cell">
+        <span class="metric-lbl">FSM STATE</span>
+        <span id="fsm-badge" class="state-badge state-standby">ST_STANDBY</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-lbl">OTA BANK / RESET</span>
+        <span id="ota-badge" class="mono-val">BANK A · v1.0.0 · POR</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-lbl">ISR WCET (20.0 us)</span>
+        <div class="wcet-wrap">
+          <div class="wcet-track"><div id="wcet-fill" class="wcet-fill"></div></div>
+          <span id="wcet-val" class="mono-val">0.0 us</span>
+        </div>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-lbl">WWDG [4..12 ms]</span>
+        <div id="wwdg-bits" class="wwdg-bits">
+          <span class="bit-pill" data-bit="1">ISR</span>
+          <span class="bit-pill" data-bit="2">FSM</span>
+          <span class="bit-pill" data-bit="4">COMMS</span>
+        </div>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-lbl">POWER / CAP</span>
+        <span id="power-cap" class="mono-val">0.0 kW / 1000 kW</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-lbl">BKIN / LEB</span>
+        <span id="bkin-stat" class="mono-val">0 ns · 0 masked</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="bench-grid">
+    <!-- Top-Left (35%): 3D MV-SST Cabinet Cutaway + 2D Fallback -->
+    <section class="panel cabinet-panel" aria-label="MV-SST-800V Cabinet Cutaway">
+      <div class="panel-head">
+        <h2>MV-SST Cabinet Cutaway <span id="render-mode" class="dim-tag">(3D)</span></h2>
+        <div class="panel-actions">
+          <button id="btn-cutaway" class="btn-sm" type="button">Cutaway: ON</button>
+          <button id="btn-reset-cam" class="btn-sm" type="button">Reset View</button>
+        </div>
+      </div>
+      <div id="cabinet-stage" class="cabinet-stage">
+        <canvas id="cabinet-2d" class="cabinet-2d" hidden></canvas>
+        <div class="cabinet-hud">
+          <span id="hud-vdc">Vdc_in: 0.0 V</span>
+          <span id="hud-vbus">Vbus: 0.0 V</span>
+          <span id="hud-tj">Tj: 45.0 °C</span>
+          <span id="hud-contactors">PRE: OPEN · MAIN: OPEN</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top-Right (40%): 4-Channel Oscilloscope + Auto Black-Box Replay -->
+    <section class="panel scope-panel" aria-label="4-Channel Oscilloscope and Black-Box">
+      <div class="panel-head">
+        <h2 id="scope-title">4-Ch Real-Time Oscilloscope</h2>
+        <div class="panel-actions">
+          <span id="bb-badge" class="bb-badge" hidden>600-Cycle Black-Box (CRC32: VALID)</span>
+          <button id="btn-scope-mode" class="btn-sm" type="button">View: Live</button>
+        </div>
+      </div>
+      <div class="scope-wrap">
+        <canvas id="scope-canvas"></canvas>
+        <div id="bb-controls" class="bb-controls" hidden>
+          <span id="bb-meta" class="mono-val">Trigger t = 0 us · Scroll: Zoom · Drag: Pan</span>
+          <button id="btn-bb-reset-zoom" class="btn-sm" type="button">Reset Zoom</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom (25%): 16-Button Fault Injection Deck + FDCAN & UART Log -->
+    <section class="panel deck-panel" aria-label="Fault Injection Deck and Firmware Proof">
+      <div class="deck-layout">
+        <div class="controls-col">
+          <div class="deck-group">
+            <span class="group-lbl">CONTROL &amp; PACING</span>
+            <div class="btn-row">
+              <button class="btn btn-primary" data-cmd="start" type="button">Start</button>
+              <button class="btn" data-cmd="stop" type="button">Controlled Stop</button>
+              <button class="btn" data-cmd="clear_fault" type="button">Clear Fault</button>
+              <button id="btn-speed" class="btn" data-cmd="toggle_speed" type="button">Time: 1x</button>
+            </div>
+          </div>
+          <div class="deck-group">
+            <span class="group-lbl">GRID, LOAD &amp; THERMAL</span>
+            <div class="btn-row">
+              <button class="btn" data-cmd="gpu_step" data-toggle="gpu_high" type="button">800 kW GPU Step</button>
+              <button class="btn" data-cmd="grid_sag" data-toggle="grid_sag" type="button">Grid Sag (-30%)</button>
+              <button class="btn" data-cmd="sso_22hz" data-toggle="sso_active" type="button">Inject 22 Hz SSO</button>
+              <button class="btn" data-cmd="block_fans" data-toggle="fans_blocked" type="button">Block Fans</button>
+            </div>
+          </div>
+          <div class="deck-group">
+            <span class="group-lbl">FAULT INJECTION &amp; OTA</span>
+            <div class="btn-row">
+              <button class="btn btn-warn" data-cmd="kill_cell2" data-toggle="kill_cell2" type="button">Kill Cell #2 (N+1)</button>
+              <button class="btn btn-danger" data-cmd="bus_short" type="button">Inject 800V Short (BKIN)</button>
+              <button class="btn btn-danger" data-cmd="ctrl_nan" type="button">Inject Controls NaN</button>
+              <button class="btn btn-warn" data-cmd="cut_can" data-toggle="can_cut" type="button">Cut FDCAN</button>
+              <button class="btn btn-warn" data-cmd="freeze_fsm" data-toggle="fsm_frozen" type="button">Freeze FSM (WWDG)</button>
+              <button class="btn" data-cmd="ota_valid" type="button">OTA Valid</button>
+              <button class="btn btn-warn" data-cmd="ota_bad" type="button">OTA Bad (Auto-Rollback)</button>
+              <button class="btn btn-danger" data-cmd="bypass_precharge" type="button">Demo: Bypass Precharge</button>
+            </div>
+          </div>
+          <div id="cmd-status" class="cmd-status" aria-live="polite"></div>
+        </div>
+
+        <div class="logs-col">
+          <div class="log-pane">
+            <div class="log-head">LIVE FDCAN STREAM (ID · SEQ · CRC8)</div>
+            <div id="can-log" class="log-body"></div>
+          </div>
+          <div class="log-pane">
+            <div class="log-head">FIRMWARE UART LOG</div>
+            <div id="uart-log" class="log-body"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

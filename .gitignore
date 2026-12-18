@@ -1,0 +1,23 @@
+# Build artifacts
+build/
+build-wsl/
+build-wsl-asan/
+build-arm/
+*.o
+*.a
+*.so
+*.dll
+*.dylib
+*.exe
+*.elf
+*.bin
+*.map
+
+# Python & IDE
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.sim_runtime/
+.vscode/
+.idea/

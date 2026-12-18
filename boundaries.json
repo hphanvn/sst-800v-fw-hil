@@ -1,0 +1,70 @@
+{
+  "max_file_lines": 300,
+  "extensions": [
+    ".py",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".c",
+    ".cc",
+    ".cpp",
+    ".h",
+    ".hpp"
+  ],
+  "ignore_dirs": [
+    ".git",
+    "node_modules",
+    "dist",
+    "build",
+    ".venv",
+    "__pycache__",
+    "vendor"
+  ],
+  "scan_roots": [
+    "src"
+  ],
+  "banned_patterns": [
+    "@ts-ignore",
+    "@ts-nocheck",
+    "# type: ignore",
+    "NOLINT",
+    "TODO:",
+    "FIXME:"
+  ],
+  "invariant_marker": "INVARIANT:",
+  "containers": {
+    "shared": {
+      "path": "src/shared",
+      "front_doors": [
+        "index.ts",
+        "__init__.py",
+        "public_api.h"
+      ],
+      "allowed_deps": []
+    },
+    "billing": {
+      "path": "src/billing",
+      "front_doors": [
+        "index.ts",
+        "__init__.py",
+        "public_api.h"
+      ],
+      "allowed_deps": [
+        "shared"
+      ]
+    },
+    "orders": {
+      "path": "src/orders",
+      "front_doors": [
+        "index.ts",
+        "__init__.py",
+        "public_api.h"
+      ],
+      "allowed_deps": [
+        "shared",
+        "billing"
+      ]
+    }
+  }
+}

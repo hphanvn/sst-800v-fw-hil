@@ -1,0 +1,15 @@
+# Renode >= 1.16.0 script for MV-SST-800V STM32H743 Supervisor
+# Headless CI usage: renode --disable-gui -e "i @renode/stm32h743_supervisor.resc; start"
+
+using sysbus
+mach create "mv_sst_800v_supervisor"
+machine LoadPlatformDescription @platforms/cpus/stm32h743.repl
+
+showAnalyzer sysbus.usart3
+
+macro reset
+"""
+    sysbus LoadELF $ORIGIN/../build-arm/supervisor_stm32h743.elf
+"""
+
+runMacro $reset
