@@ -20,7 +20,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake gcc-arm-none-eabi binutils-arm-none-eabi
           python3 -m pip install --upgrade pip
-          pip install -r bench_ui/requirements.txt
+          pip install -r bench_ui/requirements.txt ruff
+
+      - name: Boundary & Anti-Cheat Check
+        run: python3 scripts/check_boundaries.py
+
+      - name: Ruff Lint Check
+        run: ruff check .
 
       - name: Build Host Release & Unit Tests
         run: |
@@ -37,14 +43,8 @@ jobs:
       - name: Zero-Heap & Portability Check
         run: python3 tests/unit/check_zero_heap.py --lib build/libsst_firmware_core.a
 
-      - name: Zero-Heap & Portability Check
-        run: python tests/unit/check_zero_heap.py
-
-      - name: Run 12 SIL Fault-Injection Tests
-        run: SST_SIM_LIB=$PWD/build/libsst_sim.so pytest -v tests/sil/test_fault_injection.py
-
-      - name: Run Web UI & Black-Box Smoke Test
-        run: SST_SIM_LIB=$PWD/build/libsst_sim.so pytest -v tests/sil/test_ui_bridge.py
+      - name: Run Python Unit & 12 SIL Fault-Injection + UI Tests
+        run: SST_SIM_LIB=$PWD/build/libsst_sim.so pytest -v tests/unit tests/sil
 
       - name: Cross-Compile STM32H743 Supervisor ELF
         run: |
@@ -65,6 +65,9 @@ jobs:
 
       - name: Install pytest
         run: python -m pip install pytest
+
+      - name: Boundary & Anti-Cheat Check
+        run: python scripts/check_boundaries.py
 
       - name: Build MSVC Release & Unit Tests
         run: |

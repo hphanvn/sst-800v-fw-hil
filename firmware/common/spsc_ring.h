@@ -1,3 +1,7 @@
+// File: firmware/common/spsc_ring.h
+// Responsibility: Lock-free Single-Producer Single-Consumer (SPSC) ring buffer.
+// Contract: Power-of-two/bounded capacity FIFO using fw_atomic acquire/release indices.
+// Invariant: INVARIANT: Safe for single ISR producer and single task consumer without locks.
 #ifndef SPSC_RING_H
 #define SPSC_RING_H
 

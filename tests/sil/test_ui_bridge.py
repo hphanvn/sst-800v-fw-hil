@@ -1,8 +1,11 @@
+# File: tests/sil/test_ui_bridge.py
+# Responsibility: End-to-end FastAPI, WebSocket, 16-command SCADA deck, and blackbox smoke test.
+# Contract: Verifies static assets, WS stream, exact toggle/fault effects, and security rejections.
+# Invariant: INVARIANT: Imports only via bench_ui front door; every command asserts state/toggles.
 """End-to-end smoke test for FastAPI + WebSocket + 16-button Fault Deck + Black-Box API."""
 
 from __future__ import annotations
 
-import sys
 import time
 from pathlib import Path
 
@@ -10,16 +13,13 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-ROOT = Path(__file__).resolve().parent.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from bench_ui.server import create_app  # noqa: E402
-from bench_ui.sim_bridge import (  # noqa: E402
+from bench_ui import (
     ERR_OTA_HV_ACTIVE,
+    FAULT_CTRL_NAN_OR_BOUNDS,
     ST_ACTIVE,
     ST_FAULT_LATCHED,
     ST_STANDBY,
+    create_app,
 )
 
 
@@ -55,9 +55,26 @@ def test_ui_assets_websocket_and_all_16_commands(tmp_path: Path) -> None:
         assert r_ota_rej["ok"] is False
         assert r_ota_rej["ota_err"] == ERR_OTA_HV_ACTIVE
 
-        # 5. Toggle speed, GPU step, grid sag, SSO, fans, kill_cell2, cut_can, freeze_fsm
-        for act in ("toggle_speed", "gpu_step", "grid_sag", "sso_22hz", "block_fans", "kill_cell2"):
-            assert client.post("/api/cmd", json={"action": act}).status_code == 200
+        # 5. Verify toggle commands mutate exact state & toggles
+        r_spd = client.post("/api/cmd", json={"action": "toggle_speed"})
+        assert r_spd.status_code == 200 and r_spd.json()["speed_scale"] == 0.1
+        r_spd2 = client.post("/api/cmd", json={"action": "toggle_speed"})
+        assert r_spd2.status_code == 200 and r_spd2.json()["speed_scale"] == 1.0
+
+        toggle_map = [
+            ("gpu_step", "gpu_high"),
+            ("grid_sag", "grid_sag"),
+            ("sso_22hz", "sso_active"),
+            ("block_fans", "fans_blocked"),
+            ("kill_cell2", "kill_cell2"),
+        ]
+        for act, key in toggle_map:
+            res = client.post("/api/cmd", json={"action": act})
+            assert res.status_code == 200
+            body = res.json()
+            assert body["ok"] is True
+            assert body[key] is True
+            assert body["state"]["toggles"][key] is True
 
         # 6. Inject 800V short -> BKIN + Black-Box CRC32 valid
         r_short = client.post("/api/cmd", json={"action": "bus_short"}).json()
@@ -79,9 +96,18 @@ def test_ui_assets_websocket_and_all_16_commands(tmp_path: Path) -> None:
         assert client.post("/api/cmd", json={"action": "ota_valid"}).json()["ok"] is True
         assert client.post("/api/cmd", json={"action": "ota_bad"}).json()["ok"] is True
         assert client.post("/api/cmd", json={"action": "bypass_precharge"}).json()["state"]["telemetry"]["fsm_state"] == ST_FAULT_LATCHED
-        assert client.post("/api/cmd", json={"action": "ctrl_nan"}).status_code == 200
-        assert client.post("/api/cmd", json={"action": "cut_can"}).status_code == 200
-        assert client.post("/api/cmd", json={"action": "freeze_fsm"}).status_code == 200
+        assert client.post("/api/cmd", json={"action": "clear_fault"}).status_code == 200
+        r_nan = client.post("/api/cmd", json={"action": "ctrl_nan"}).json()
+        assert r_nan["ok"] is True
+        nan_tel = r_nan["state"]["telemetry"]
+        assert nan_tel["fsm_state"] == ST_FAULT_LATCHED
+        assert (nan_tel["fault_flags"] & FAULT_CTRL_NAN_OR_BOUNDS) != 0
+        assert nan_tel["phase_d1"] == 0.0
+
+        r_can = client.post("/api/cmd", json={"action": "cut_can"}).json()
+        assert r_can["ok"] is True and r_can["state"]["toggles"]["can_cut"] is True
+        r_frz = client.post("/api/cmd", json={"action": "freeze_fsm"}).json()
+        assert r_frz["ok"] is True and r_frz["state"]["toggles"]["fsm_frozen"] is True
 
         # 8. Security checks: invalid command rejected (400), cross-origin WS rejected (1008)
         assert client.post("/api/cmd", json={"action": "rm_rf_evil"}).status_code == 400

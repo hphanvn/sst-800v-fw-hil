@@ -1,10 +1,14 @@
+// File: sim_plant/sim_orchestrator.h
+// Responsibility: SIL orchestrator state and 250 ns virtual-time stepping API.
+// Contract: Connects SstPlant_t, SupervisorNode_t, two PowerCellNode_t, and SstFlashSim_t.
+// Invariant: INVARIANT: Single-threaded deterministic tick ordering across all nodes.
 #ifndef SIM_ORCHESTRATOR_H
 #define SIM_ORCHESTRATOR_H
 
-#include "flash_sim.h"
-#include "power_cell_node.h"
+#include "firmware/hal/sim/public_api.h"
+#include "firmware/power_cell/public_api.h"
+#include "firmware/supervisor/public_api.h"
 #include "sst_plant.h"
-#include "supervisor_node.h"
 #include <stdbool.h>
 #include <stdint.h>
 

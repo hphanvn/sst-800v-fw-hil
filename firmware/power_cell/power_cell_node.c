@@ -1,3 +1,7 @@
+// File: firmware/power_cell/power_cell_node.c
+// Responsibility: Implements Power Cell 50 kHz ISR, CAN RX decode, and BKIN safe-off latch.
+// Contract: Updates HRTIM shadow registers on preload and pushes SstCellTlm_t to SPSC ring.
+// Invariant: INVARIANT: Safety clamp failure latches FAULT_CTRL_NAN_OR_BOUNDS and disables PWM.
 #include "power_cell_node.h"
 #include "safety_clamp.h"
 #include <string.h>

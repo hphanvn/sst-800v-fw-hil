@@ -1,9 +1,11 @@
+// File: firmware/supervisor/blackbox.h
+// Responsibility: Fault black-box ring buffer and binary dump serializer API.
+// Contract: Captures 500 pre-trigger + 100 post-trigger cycles and appends IEEE CRC32.
+// Invariant: INVARIANT: Total dump size is fixed at BB_DUMP_SIZE (28836 B) with zero heap.
 #ifndef BLACKBOX_H
 #define BLACKBOX_H
 
-#include "hal_interface.h"
-#include "os_adapter.h"
-#include "sst_types.h"
+#include "firmware/common/public_api.h"
 #include <stdbool.h>
 #include <stdint.h>
 

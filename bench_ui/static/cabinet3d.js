@@ -1,3 +1,7 @@
+// File: bench_ui/static/cabinet3d.js
+// Responsibility: 3D WebGL (Three.js) and 2D fallback cabinet visualizer for MV-SST-800V.
+// Contract: Exposes CabinetView(container, canvas2d, modeEl) with update(t), setCutaway(), resetCamera().
+// Invariant: INVARIANT: Falls back gracefully to 2D canvas if WebGL/Three.js is unavailable.
 export class CabinetView {
   constructor(container, canvas2d, modeEl) {
     this.container = container;

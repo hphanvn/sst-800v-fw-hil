@@ -1,3 +1,7 @@
+// File: firmware/power_cell/control_loop.c
+// Responsibility: Implements cascaded 50 kHz DAB voltage and current PI controllers.
+// Contract: Steps outer voltage and inner current loops with anti-windup clamping.
+// Invariant: INVARIANT: Pure deterministic float math; zero heap or hardware deps.
 #include "control_loop.h"
 #include <string.h>
 

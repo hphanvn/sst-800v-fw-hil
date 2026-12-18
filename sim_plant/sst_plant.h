@@ -1,3 +1,7 @@
+// File: sim_plant/sst_plant.h
+// Responsibility: 250 ns virtual-time electrical and thermal plant model API.
+// Contract: Integrates 1200V grid, precharge/main contactors, 2x SiC DAB, and Tj thermal RC.
+// Invariant: INVARIANT: Hardware BKIN comparator trips on sustained OCP outside 250 ns LEB.
 #ifndef SST_PLANT_H
 #define SST_PLANT_H
 

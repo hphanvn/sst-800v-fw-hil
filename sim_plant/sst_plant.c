@@ -1,5 +1,9 @@
+// File: sim_plant/sst_plant.c
+// Responsibility: Implements 250 ns electrical ODE integration, LEB masking, and BKIN trips.
+// Contract: Steps grid/bus/short dynamics and 20 us thermal RC model deterministically.
+// Invariant: INVARIANT: 250 ns LEB masks turn-on spikes; sustained shorts trip BKIN <= 500 ns.
 #include "sst_plant.h"
-#include "sst_types.h"
+#include "firmware/common/public_api.h"
 #include <math.h>
 #include <string.h>
 
@@ -148,14 +152,14 @@ void sst_plant_step_250ns(SstPlant_t *p, uint64_t sim_time_ns, uint32_t cycle_ti
         p->v_bus_meas = 0.0;
     }
 
-    /* Benign 1100 A / 200 ns SiC turn-on capacitive spike masked by 250 ns LEB */
+    /* INVARIANT: 250 ns LEB masks benign 1100 A / 200 ns SiC turn-on spikes at ticks 0 & 40. */
     bool leb_active = (cycle_tick == 0U) || (cycle_tick == 40U);
     double spike_i  = (leb_active && (pwm1_en || pwm2_en) && !p->bkin_latched) ? 1100.0 : 0.0;
     if (leb_active && (spike_i > 950.0)) {
         p->leb_masked_spikes++;
     }
 
-    /* Hardware BKIN comparator evaluated every 250 ns outside 250 ns LEB */
+    /* INVARIANT: Sustained OCP outside LEB must trip BKIN within <= 500 ns and latch gates off. */
     if (!leb_active && !p->bkin_latched) {
         bool ocp_cell = (p->i_cell[0] > 950.0) || (p->i_cell[1] > 950.0);
         bool ocp_bus  = (p->i_load_total > 1800.0);

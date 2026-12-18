@@ -1,3 +1,7 @@
+// File: sim_plant/sst_sim_api.c
+// Responsibility: Implements exported C ABI functions wrapping SstSimContext_t for ctypes.
+// Contract: Marshals commands, fault injections, telemetry snapshots, CAN/UART logs, and blackbox.
+// Invariant: INVARIANT: All float inputs are finite-checked and clamped at the C ABI border.
 #include "sst_sim_api.h"
 #include "sim_orchestrator.h"
 #include <stdio.h>

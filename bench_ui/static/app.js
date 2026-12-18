@@ -1,3 +1,7 @@
+// File: bench_ui/static/app.js
+// Responsibility: Frontend WebSocket/REST SCADA controller binding 3D cabinet and oscilloscope views.
+// Contract: Subscribes to /ws/telemetry, posts commands to /api/cmd, and fetches /api/blackbox.
+// Invariant: INVARIANT: Logs malformed telemetry frames instead of swallowing parse errors.
 import { CabinetView } from "/static/cabinet3d.js";
 import { ScopeView } from "/static/scope.js";
 
@@ -137,7 +141,7 @@ function connectWs() {
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
   const ws = new WebSocket(`${proto}//${location.host}/ws/telemetry`);
   ws.onmessage = (ev) => {
-    try { applyFrame(JSON.parse(ev.data)); } catch (_e) {}
+    try { applyFrame(JSON.parse(ev.data)); } catch (err) { console.error("Telemetry frame error:", err); }
   };
   ws.onclose = () => setTimeout(connectWs, 1000);
 }

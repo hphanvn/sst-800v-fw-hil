@@ -1,3 +1,7 @@
+// File: firmware/common/mem_pool.c
+// Responsibility: Implements O(1) fixed-block static memory pool allocator.
+// Contract: Manages free-list over caller-owned buffer with pointer-alignment validation.
+// Invariant: INVARIANT: Zero dynamic heap; all blocks reside in static caller buffer.
 #include "mem_pool.h"
 
 bool mem_pool_init(MemPool_t *pool, void *buffer, size_t block_size, uint32_t capacity) {

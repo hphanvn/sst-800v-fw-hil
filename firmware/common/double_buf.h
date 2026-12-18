@@ -1,3 +1,7 @@
+// File: firmware/common/double_buf.h
+// Responsibility: Lock-free atomic ping-pong double buffer for latest SstCellCmd_t exchange.
+// Contract: Single-writer double_buf_write() and single-reader double_buf_read().
+// Invariant: INVARIANT: Readers never observe a torn command struct across ISR/task boundary.
 #ifndef DOUBLE_BUF_H
 #define DOUBLE_BUF_H
 

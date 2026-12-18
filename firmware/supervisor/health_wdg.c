@@ -1,3 +1,7 @@
+// File: firmware/supervisor/health_wdg.c
+// Responsibility: Implements Windowed Watchdog (WWDG) checkin validation and expiry tracking.
+// Contract: Requires all 3 task bits (ISR, FSM, Comms) inside [4 ms, 12 ms] refresh window.
+// Invariant: INVARIANT: Early manual kicks (<4 ms) or missed checkins (>12 ms) latch expired.
 #include "health_wdg.h"
 #include <string.h>
 

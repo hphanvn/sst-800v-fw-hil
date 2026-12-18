@@ -1,3 +1,7 @@
+// File: firmware/common/os_adapter.h
+// Responsibility: Zero-mutex Active Object event queue and dispatch adapter.
+// Contract: Provides ao_init(), ao_post(), and ao_process_all() over a bounded ring.
+// Invariant: INVARIANT: Deterministic FIFO dispatch with zero OS header dependencies.
 #ifndef OS_ADAPTER_H
 #define OS_ADAPTER_H
 

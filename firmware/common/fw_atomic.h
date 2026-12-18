@@ -1,3 +1,7 @@
+// File: firmware/common/fw_atomic.h
+// Responsibility: Portable C11/MSVC atomic fence and load/store wrappers for lock-free IPC.
+// Contract: Provides fw_atomic_u32_t load/store with acquire/release memory ordering.
+// Invariant: INVARIANT: Zero OS mutexes; safe across host MSVC/GCC and Cortex-M7.
 #ifndef FW_ATOMIC_H
 #define FW_ATOMIC_H
 

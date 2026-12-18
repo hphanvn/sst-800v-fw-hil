@@ -1,3 +1,7 @@
+// File: firmware/hal/stm32/startup_stm32h743.c
+// Responsibility: Cortex-M7 vector table, Reset_Handler, .data copy, and .bss zero-init.
+// Contract: Initializes C runtime statics and invokes main() on bare-metal STM32H743.
+// Invariant: INVARIANT: Zero external startup dependencies; linker symbols from stm32h743.ld.
 #include "stm32_regs_min.h"
 #include <stddef.h>
 #include <stdint.h>

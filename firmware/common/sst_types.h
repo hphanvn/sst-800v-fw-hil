@@ -1,3 +1,7 @@
+// File: firmware/common/sst_types.h
+// Responsibility: Shared domain types, fault/warn bitmasks, OTA format constants, and pure math helpers.
+// Contract: Zero-dependency C11 types and inline math used across firmware and plant containers.
+// Invariant: INVARIANT: Safe math helpers (fw_is_finite_f32, fw_clampf) contain no OS or hardware deps.
 #ifndef SST_TYPES_H
 #define SST_TYPES_H
 
@@ -73,6 +77,12 @@ typedef enum {
     OTA_SIM_NONE     = 0U,
     OTA_SIM_HANG_FSM = (1U << 0)
 } SstOtaSimFlags_t;
+
+#define OTA_OPT_MAGIC     0x5353544FU /* "SSTO" */
+#define OTA_IMG_MAGIC     0x494D4731U /* "IMG1" */
+#define OTA_OPT_SIZE      16U
+#define OTA_HDR_SIZE      24U
+#define OTA_BANK_MAX_SIZE 4096U
 
 typedef struct {
     float    v_bus_ref;

@@ -1,5 +1,9 @@
+// File: sim_plant/sim_orchestrator.c
+// Responsibility: Steps 250 ns plant physics, 50 kHz cell ISRs, and 1 ms supervisor ticks.
+// Contract: Routes FDCAN frames, BKIN trips, blackbox triggers, and simulated reboots.
+// Invariant: INVARIANT: Tick 0/40 preloads HRTIM shadow registers before plant integration.
 #include "sim_orchestrator.h"
-#include "hal_sim.h"
+#include "sim_hal_adapter.h"
 #include <string.h>
 
 static void on_plant_bkin(void *ctx_ptr, uint32_t fault_bit, uint32_t latency_ns) {
@@ -74,8 +78,10 @@ bool sim_orchestrator_can_tx_from_sup(SstSimContext_t *ctx, uint32_t id,
 
 void sim_orchestrator_init(SstSimContext_t *ctx, const char *work_dir) {
     memset(ctx, 0, sizeof(*ctx));
-    hal_sim_bind(&ctx->hal, ctx);
-    flash_sim_init(&ctx->flash, work_dir);
+    sim_hal_adapter_bind(&ctx->hal, ctx);
+    if (!flash_sim_init(&ctx->flash, work_dir)) {
+        ctx->hw_fault_latched |= FAULT_SELF_TEST_FAIL;
+    }
     sst_plant_init(&ctx->plant, on_plant_bkin, ctx);
     supervisor_node_init(&ctx->sup, &ctx->hal, RESET_REASON_POR);
     power_cell_init(&ctx->cells[0], 0U);

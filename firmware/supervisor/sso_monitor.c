@@ -1,3 +1,7 @@
+// File: firmware/supervisor/sso_monitor.c
+// Responsibility: Implements 1 kHz DC-blocking HPF and 5-bin Goertzel SSO detector.
+// Contract: Evaluates 16-34 Hz ripple every 100 ms and latches warning/severe SSO flags.
+// Invariant: INVARIANT: Pure deterministic fixed-point-free float math with zero heap.
 #include "sso_monitor.h"
 #include <string.h>
 

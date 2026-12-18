@@ -54,6 +54,15 @@ flowchart LR
 
 ## Quickstart
 
+See [`PROJECT_MAP.md`](PROJECT_MAP.md) for the container map, front doors, and global invariants.
+
+### Canonical Verification (Boundaries + CMake + Zero-Heap + Pytest)
+```bash
+make verify
+# or directly:
+python3 scripts/verify.py
+```
+
 ### Linux / WSL2
 ```bash
 cmake -B build-wsl -DCMAKE_BUILD_TYPE=Release

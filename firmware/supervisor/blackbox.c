@@ -1,5 +1,8 @@
+// File: firmware/supervisor/blackbox.c
+// Responsibility: Implements pre/post-trigger fault blackbox capture and CRC32 serialization.
+// Contract: Buffers 500 pre-trigger + 100 post-trigger cycles and dumps via HAL on freeze.
+// Invariant: INVARIANT: Dump trailer always holds IEEE 802.3 CRC32 over preceding bytes.
 #include "blackbox.h"
-#include "crc.h"
 #include <string.h>
 
 static void serialize_record(const SstBlackboxRecord_t *r, uint8_t *dst) {

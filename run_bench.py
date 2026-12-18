@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# File: run_bench.py
+# Responsibility: One-command CLI launcher for building sst_sim and starting the 3D SCADA bench.
+# Contract: Configures/builds libsst_sim if missing and serves bench_ui:create_default_app.
+# Invariant: INVARIANT: Binds strictly to 127.0.0.1 loopback interface.
 """One-command launcher for the MV-SST-800V HIL SCADA Bench."""
 
 from __future__ import annotations
@@ -55,7 +59,7 @@ def main() -> int:
 
     import uvicorn
 
-    uvicorn.run("bench_ui.server:app", host="127.0.0.1", port=args.port, log_level="info")
+    uvicorn.run("bench_ui:create_default_app", factory=True, host="127.0.0.1", port=args.port, log_level="info")
     return 0
 
 

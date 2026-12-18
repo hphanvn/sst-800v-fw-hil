@@ -1,8 +1,11 @@
+// File: firmware/supervisor/sso_monitor.h
+// Responsibility: 1 kHz Sub-Synchronous Oscillation (SSO) Goertzel detector API.
+// Contract: Tracks 16-34 Hz grid ripple and flags warning (>30 Vpp) or severe trip (>120 Vpp).
+// Invariant: INVARIANT: DC-blocking HPF prevents grid step sags from false-tripping SSO.
 #ifndef SSO_MONITOR_H
 #define SSO_MONITOR_H
 
-#include "os_adapter.h"
-#include "sst_types.h"
+#include "firmware/common/public_api.h"
 #include <stdbool.h>
 #include <stdint.h>
 

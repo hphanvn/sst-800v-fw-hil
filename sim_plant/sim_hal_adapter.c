@@ -1,8 +1,14 @@
-#include "hal_sim.h"
+// File: sim_plant/sim_hal_adapter.c
+// Responsibility: Implements simulated HAL callbacks bridging firmware SstHalOps_t to SstSimContext_t.
+// Contract: Routes contactors, PWM gates, FDCAN TX, flash, reboot, and blackbox calls into SIL.
+// Invariant: INVARIANT: Never allocates heap memory or blocks on OS synchronization.
+#include "sim_hal_adapter.h"
+#include "firmware/hal/sim/public_api.h"
+#include "firmware/supervisor/public_api.h"
 #include "sim_orchestrator.h"
 
 static void sim_set_contactors(void *ctx_ptr, bool precharge_closed, bool main_closed) {
-    SstSimContext_t *ctx      = (SstSimContext_t *)ctx_ptr;
+    SstSimContext_t *ctx        = (SstSimContext_t *)ctx_ptr;
     ctx->plant.precharge_closed = precharge_closed;
     ctx->plant.main_closed      = main_closed;
 }
@@ -70,7 +76,7 @@ static bool sim_get_active_bank_crc_ok(void *ctx_ptr) {
     return flash_sim_verify_bank_crc(&ctx->flash, ctx->sup.ota.boot.active_bank);
 }
 
-void hal_sim_bind(SstHalOps_t *hal, SstSimContext_t *ctx) {
+void sim_hal_adapter_bind(SstHalOps_t *hal, SstSimContext_t *ctx) {
     hal->user_ctx               = ctx;
     hal->set_contactors         = sim_set_contactors;
     hal->set_pwm_enable         = sim_set_pwm_enable;

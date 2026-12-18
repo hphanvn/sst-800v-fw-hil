@@ -1,9 +1,11 @@
+// File: firmware/supervisor/hv_fsm.h
+// Responsibility: High-voltage supervisor finite state machine interface.
+// Contract: Drives ST_INIT..ST_FAULT_LATCHED transitions, precharge, derating, and safe-off.
+// Invariant: INVARIANT: Any latched fault forces contactors open and PWM disabled.
 #ifndef HV_FSM_H
 #define HV_FSM_H
 
-#include "hal_interface.h"
-#include "os_adapter.h"
-#include "sst_types.h"
+#include "firmware/common/public_api.h"
 #include <stdbool.h>
 #include <stdint.h>
 

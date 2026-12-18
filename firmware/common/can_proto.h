@@ -1,3 +1,7 @@
+// File: firmware/common/can_proto.h
+// Responsibility: FDCAN frame encoding/decoding API with CRC8 and 4-bit sequence counter.
+// Contract: Encodes/decodes supervisor command and cell telemetry frames deterministically.
+// Invariant: INVARIANT: Decoders reject DLC mismatch or CRC8 corruption before touching output.
 #ifndef CAN_PROTO_H
 #define CAN_PROTO_H
 

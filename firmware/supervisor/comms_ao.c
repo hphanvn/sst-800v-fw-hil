@@ -1,5 +1,8 @@
+// File: firmware/supervisor/comms_ao.c
+// Responsibility: Implements supervisor FDCAN command TX, cell telemetry RX, and UART log ring.
+// Contract: Validates CRC8/seq4 on cell frames and flags CAN timeout or Cell #2 offline.
+// Invariant: INVARIANT: Fixed-size frame/UART rings overwrite oldest entries without heap use.
 #include "comms_ao.h"
-#include "crc.h"
 #include <string.h>
 
 static void record_frame(CommsAo_t *c, uint32_t id, const uint8_t *data, uint8_t dlc,

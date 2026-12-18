@@ -1,17 +1,16 @@
+# File: tests/sil/test_fault_injection.py
+# Responsibility: 12 automated headless SIL fault-injection tests against compiled C11 firmware.
+# Contract: Exercises startup, BKIN, GPU load step, sag, SSO, thermal, N+1, NaN, CAN, OTA, WWDG.
+# Invariant: INVARIANT: Imports only via bench_ui front door; asserts exact physical/state bounds.
 """12 Automated Headless SIL Fault-Injection Tests against compiled C11 firmware."""
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from bench_ui.sim_bridge import (  # noqa: E402
+from bench_ui import (
     ERR_OTA_HV_ACTIVE,
     FAULT_BKIN_OCP,
     FAULT_CAN_TIMEOUT,

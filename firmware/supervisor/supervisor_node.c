@@ -1,3 +1,7 @@
+// File: firmware/supervisor/supervisor_node.c
+// Responsibility: Orchestrates supervisor Active Objects, SSO monitor, WWDG, and OTA trial ticks.
+// Contract: Runs deterministic 1 ms supervisor tick, checks WWDG, and reboots on expiry.
+// Invariant: INVARIANT: WWDG expiry triggers immediate safe-off and HAL reboot request.
 #include "supervisor_node.h"
 #include <string.h>
 

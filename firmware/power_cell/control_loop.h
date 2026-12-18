@@ -1,7 +1,11 @@
+// File: firmware/power_cell/control_loop.h
+// Responsibility: 50 kHz Dual Active Bridge (DAB) cascaded voltage/current PI loop API.
+// Contract: Computes raw phase shift duty d_raw from bus voltage and cell current feedback.
+// Invariant: INVARIANT: Pure deterministic float math; zero OS or hardware headers.
 #ifndef CONTROL_LOOP_H
 #define CONTROL_LOOP_H
 
-#include "sst_types.h"
+#include "firmware/common/public_api.h"
 #include <stdbool.h>
 #include <stdint.h>
 

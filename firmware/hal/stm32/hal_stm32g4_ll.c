@@ -1,3 +1,7 @@
+// File: firmware/hal/stm32/hal_stm32g4_ll.c
+// Responsibility: Minimal STM32G474 HRTIM1 PREEN and BKIN register-level driver.
+// Contract: Configures master/slave HRTIM sync and hardware overcurrent blanking.
+// Invariant: INVARIANT: Hardware register access isolated strictly inside hal/stm32.
 #include "stm32_regs_min.h"
 #include <stdbool.h>
 #include <stdint.h>

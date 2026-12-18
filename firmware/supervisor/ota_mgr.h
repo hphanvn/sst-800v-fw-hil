@@ -1,18 +1,14 @@
+// File: firmware/supervisor/ota_mgr.h
+// Responsibility: Dual-bank A/B OTA manager and bootloader trial confirmation API.
+// Contract: Stages images only in ST_STANDBY and confirms after 5 healthy WWDG windows.
+// Invariant: INVARIANT: HV interlock prevents OTA staging while bus or PWM is active.
 #ifndef OTA_MGR_H
 #define OTA_MGR_H
 
-#include "hal_interface.h"
-#include "os_adapter.h"
-#include "sst_types.h"
+#include "firmware/common/public_api.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-
-#define OTA_OPT_MAGIC     0x5353544FU /* "SSTO" */
-#define OTA_IMG_MAGIC     0x494D4731U /* "IMG1" */
-#define OTA_OPT_SIZE      16U
-#define OTA_HDR_SIZE      24U
-#define OTA_BANK_MAX_SIZE 4096U
 
 typedef enum {
     EV_OTA_HEALTHY_WINDOWS = 1

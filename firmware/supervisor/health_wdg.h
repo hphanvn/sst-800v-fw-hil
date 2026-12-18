@@ -1,7 +1,11 @@
+// File: firmware/supervisor/health_wdg.h
+// Responsibility: Windowed Watchdog (WWDG) multi-task checkin and expiry monitor API.
+// Contract: Tracks 50 kHz ISR, FSM AO, and Comms AO checkins within [4 ms, 12 ms].
+// Invariant: INVARIANT: Early kicks (<4 ms) or missed checkins (>12 ms) latch expiry.
 #ifndef HEALTH_WDG_H
 #define HEALTH_WDG_H
 
-#include "sst_types.h"
+#include "firmware/common/public_api.h"
 #include <stdbool.h>
 #include <stdint.h>
 

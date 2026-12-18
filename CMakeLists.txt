@@ -12,7 +12,7 @@ option(SST_BUILD_ARM "Build bare-metal STM32H743 Supervisor ELF" OFF)
 if(SST_BUILD_ARM)
     add_compile_options(
         -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard
-        -ffunction-sections -fdata-sections -Wall -Wextra -Werror -Os
+        -ffunction-sections -fdata-sections -Wall -Wextra -Werror -Wshadow -Wconversion -Os
     )
 elseif(MSVC)
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -20,7 +20,7 @@ elseif(MSVC)
     add_compile_options(/W4 /WX)
 else()
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-    add_compile_options(-Wall -Wextra -Werror -Wpedantic)
+    add_compile_options(-Wall -Wextra -Werror -Wpedantic -Wshadow -Wconversion)
     if(SST_ENABLE_SANITIZERS)
         add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
         add_link_options(-fsanitize=address,undefined)
@@ -45,9 +45,7 @@ set(FW_CORE_SOURCES
 
 add_library(sst_firmware_core STATIC ${FW_CORE_SOURCES})
 target_include_directories(sst_firmware_core PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/firmware/common
-    ${CMAKE_CURRENT_SOURCE_DIR}/firmware/supervisor
-    ${CMAKE_CURRENT_SOURCE_DIR}/firmware/power_cell
+    ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
 if(SST_BUILD_ARM)
@@ -72,7 +70,7 @@ if(SST_BUILD_ARM)
 else()
     set(SIM_SOURCES
         firmware/hal/sim/flash_sim.c
-        firmware/hal/sim/hal_sim.c
+        sim_plant/sim_hal_adapter.c
         sim_plant/sst_plant.c
         sim_plant/sim_orchestrator.c
         sim_plant/sst_sim_api.c
@@ -81,8 +79,7 @@ else()
     add_library(sst_sim SHARED ${SIM_SOURCES})
     target_compile_definitions(sst_sim PRIVATE SST_SIM_EXPORTS)
     target_include_directories(sst_sim PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/firmware/hal/sim
-        ${CMAKE_CURRENT_SOURCE_DIR}/sim_plant
+        ${CMAKE_CURRENT_SOURCE_DIR}
     )
     target_link_libraries(sst_sim PUBLIC sst_firmware_core)
     if(UNIX)

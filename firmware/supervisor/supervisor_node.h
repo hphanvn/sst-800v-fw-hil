@@ -1,15 +1,16 @@
+// File: firmware/supervisor/supervisor_node.h
+// Responsibility: Top-level supervisor node aggregating all Active Objects and IPC rings.
+// Contract: Initializes bootloader/AOs and executes deterministic 1 ms supervisor ticks.
+// Invariant: INVARIANT: Static storage only; zero dynamic memory allocation.
 #ifndef SUPERVISOR_NODE_H
 #define SUPERVISOR_NODE_H
 
 #include "blackbox.h"
 #include "comms_ao.h"
-#include "double_buf.h"
-#include "hal_interface.h"
+#include "firmware/common/public_api.h"
 #include "health_wdg.h"
 #include "hv_fsm.h"
-#include "mem_pool.h"
 #include "ota_mgr.h"
-#include "spsc_ring.h"
 #include "sso_monitor.h"
 #include <stdint.h>
 

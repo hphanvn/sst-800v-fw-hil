@@ -1,3 +1,7 @@
+// File: firmware/hal/stm32/stm32_regs_min.h
+// Responsibility: Minimal CMSIS-free memory-mapped register definitions for STM32H7/G4.
+// Contract: Provides MMIO base addresses and bitfields for MPU, DWT, USART3, FDCAN1, HRTIM1.
+// Invariant: INVARIANT: Private to hal/stm32; never included by portable firmware containers.
 #ifndef STM32_REGS_MIN_H
 #define STM32_REGS_MIN_H
 

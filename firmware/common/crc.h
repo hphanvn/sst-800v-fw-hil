@@ -1,3 +1,7 @@
+// File: firmware/common/crc.h
+// Responsibility: CRC8, IEEE 802.3 CRC32, and endian-safe serialization helpers.
+// Contract: Provides sst_crc8(), sst_crc32(), and unaligned LE pack/unpack inlines.
+// Invariant: INVARIANT: Zero lookup-table heap allocation; pure bit-serial/inline math.
 #ifndef SST_CRC_H
 #define SST_CRC_H
 

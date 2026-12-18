@@ -1,3 +1,7 @@
+// File: firmware/hal/sim/flash_sim.h
+// Responsibility: File-backed dual-bank flash, option bytes, and blackbox storage simulation API.
+// Contract: Provides bounded read/write/verify operations returning explicit boolean success.
+// Invariant: INVARIANT: All offsets and lengths are bounds-checked against FLASH_SIM_BANK_SIZE.
 #ifndef FLASH_SIM_H
 #define FLASH_SIM_H
 
@@ -16,7 +20,7 @@ typedef struct {
     bool    initialized;
 } SstFlashSim_t;
 
-void flash_sim_init(SstFlashSim_t *fs, const char *work_dir);
+bool flash_sim_init(SstFlashSim_t *fs, const char *work_dir);
 bool flash_sim_read(SstFlashSim_t *fs, uint8_t bank, uint32_t offset, uint8_t *buf, size_t len);
 bool flash_sim_write(SstFlashSim_t *fs, uint8_t bank, uint32_t offset, const uint8_t *buf, size_t len);
 bool flash_sim_read_opt(SstFlashSim_t *fs, uint8_t *buf, size_t len);

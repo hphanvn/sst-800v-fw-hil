@@ -1,10 +1,11 @@
+// File: firmware/supervisor/comms_ao.h
+// Responsibility: Supervisor FDCAN command/telemetry and UART log Active Object API.
+// Contract: Validates cell telemetry CRC8+seq4, detects CAN timeouts, and logs events.
+// Invariant: INVARIANT: Bounded ring buffers only; zero dynamic allocation.
 #ifndef COMMS_AO_H
 #define COMMS_AO_H
 
-#include "can_proto.h"
-#include "hal_interface.h"
-#include "os_adapter.h"
-#include "sst_types.h"
+#include "firmware/common/public_api.h"
 #include <stdbool.h>
 #include <stdint.h>
 

@@ -1,11 +1,11 @@
+// File: firmware/supervisor/hv_fsm.c
+// Responsibility: Implements HV supervisor state machine, precharge sequencing, and derating.
+// Contract: Dispatches 1 ms ticks and commands; enforces OV/OT/UV/E-stop safety trips.
+// Invariant: INVARIANT: Latched fault forces relays/PWM off; clear requires Vbus<50V & Tj<95C.
 #include "hv_fsm.h"
 #include <string.h>
-
 typedef SstFsmState_t (*FsmHandlerFn)(HvFsm_t *fsm, const SstEvent_t *ev);
-typedef struct {
-    SstFsmState_t state;
-    FsmHandlerFn  handler;
-} FsmStateRow_t;
+typedef struct { SstFsmState_t state; FsmHandlerFn handler; } FsmStateRow_t;
 
 static void fsm_log(const HvFsm_t *fsm, const char *msg) {
     if ((fsm->hal != NULL) && (fsm->hal->log_msg != NULL)) {
@@ -31,6 +31,7 @@ static void fsm_enter(HvFsm_t *fsm, SstFsmState_t next) {
 }
 
 static void fsm_safe_shutdown(HvFsm_t *fsm, uint32_t fault_bits) {
+    /* INVARIANT: Fault latch must de-energize precharge, main contactor, and PWM immediately. */
     fsm->latched_faults |= fault_bits;
     fsm->precharge_relay = false; fsm->main_contactor = false; fsm->enable_pwm = false;
     fsm->v_bus_ref = 0.0f; fsm->i_cell_limit = 0.0f;
@@ -40,9 +41,9 @@ static void fsm_safe_shutdown(HvFsm_t *fsm, uint32_t fault_bits) {
         fsm_log(fsm, "FSM: FAULT LATCHED - SAFE OFF");
     }
 }
-
 static void fsm_update_derate_flags(HvFsm_t *fsm) {
     const SstFsmInputs_t *in = &fsm->inputs;
+    /* INVARIANT: Thermal derate hysteresis (>=85C engage, <=75C release) prevents chatter. */
     if (in->tj_c >= 85.0f) { fsm->thermal_derate = true; }
     else if (in->tj_c <= 75.0f) { fsm->thermal_derate = false; }
     fsm->cell2_derate = ((in->faults_in & FAULT_CELL2_OFFLINE) != 0U);

@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# File: tests/unit/check_zero_heap.py
+# Responsibility: Mechanical bouncer verifying zero heap, zero OS headers, and <250 line budget.
+# Contract: Scans firmware/{common,supervisor,power_cell} and optional archive symbols via nm.
+# Invariant: INVARIANT: Fails build if forbidden headers, heap symbols, or >=250 line files appear.
 """Verify zero dynamic allocation, zero forbidden headers, and <250 line budget in portable firmware."""
 
 import argparse

@@ -1,6 +1,9 @@
+// File: firmware/hal/sim/flash_sim.c
+// Responsibility: Implements file-backed dual-bank flash, option bytes, and blackbox dump persistence.
+// Contract: Initializes default Bank A/B images and option bytes, propagating I/O status.
+// Invariant: INVARIANT: Never writes out-of-bounds or ignores initial flash persistence failures.
 #include "flash_sim.h"
-#include "crc.h"
-#include "ota_mgr.h"
+#include "firmware/common/public_api.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -45,8 +48,9 @@ static void init_default_bank_a(SstFlashSim_t *fs) {
     memcpy(&fs->bank_a[OTA_HDR_SIZE], kPayload, sizeof(kPayload));
 }
 
-void flash_sim_init(SstFlashSim_t *fs, const char *work_dir) {
+bool flash_sim_init(SstFlashSim_t *fs, const char *work_dir) {
     char path[FLASH_SIM_PATH_MAX];
+    bool ok = true;
     memset(fs, 0, sizeof(*fs));
     if (work_dir != NULL) {
         snprintf(fs->work_dir, sizeof(fs->work_dir), "%s", work_dir);
@@ -55,13 +59,13 @@ void flash_sim_init(SstFlashSim_t *fs, const char *work_dir) {
     build_path(fs, "flash_bank_a.bin", path, sizeof(path));
     if (!load_file(path, fs->bank_a, FLASH_SIM_BANK_SIZE)) {
         init_default_bank_a(fs);
-        (void)save_file(path, fs->bank_a, FLASH_SIM_BANK_SIZE);
+        ok = save_file(path, fs->bank_a, FLASH_SIM_BANK_SIZE) && ok;
     }
 
     build_path(fs, "flash_bank_b.bin", path, sizeof(path));
     if (!load_file(path, fs->bank_b, FLASH_SIM_BANK_SIZE)) {
         memset(fs->bank_b, 0xFF, FLASH_SIM_BANK_SIZE);
-        (void)save_file(path, fs->bank_b, FLASH_SIM_BANK_SIZE);
+        ok = save_file(path, fs->bank_b, FLASH_SIM_BANK_SIZE) && ok;
     }
 
     build_path(fs, "option_bytes.bin", path, sizeof(path));
@@ -69,9 +73,10 @@ void flash_sim_init(SstFlashSim_t *fs, const char *work_dir) {
         memset(fs->opt_bytes, 0, sizeof(fs->opt_bytes));
         sst_put_u32_le(&fs->opt_bytes[0], OTA_OPT_MAGIC);
         sst_put_u32_le(&fs->opt_bytes[12], sst_crc32(fs->opt_bytes, 12U));
-        (void)save_file(path, fs->opt_bytes, sizeof(fs->opt_bytes));
+        ok = save_file(path, fs->opt_bytes, sizeof(fs->opt_bytes)) && ok;
     }
-    fs->initialized = true;
+    fs->initialized = ok;
+    return ok;
 }
 
 bool flash_sim_read(SstFlashSim_t *fs, uint8_t bank, uint32_t offset, uint8_t *buf, size_t len) {

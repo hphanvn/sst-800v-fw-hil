@@ -1,15 +1,13 @@
-#include "hal_interface.h"
+// File: firmware/hal/stm32/main_stm32h743.c
+// Responsibility: Bare-metal STM32H743 supervisor entrypoint binding hardware HAL ops.
+// Contract: Initializes MPU/DWT/USART3/FDCAN1 and runs deterministic 1 ms supervisor ticks.
+// Invariant: INVARIANT: Zero heap allocation; runs static SupervisorNode_t loop.
+#include "firmware/common/public_api.h"
+#include "firmware/supervisor/public_api.h"
+#include "public_api.h"
 #include "stm32_regs_min.h"
-#include "supervisor_node.h"
 #include <stdbool.h>
 #include <stdint.h>
-
-extern void hal_stm32h7_mpu_init(void);
-extern void hal_stm32h7_dwt_init(void);
-extern void hal_stm32h7_usart3_init(void);
-extern void hal_stm32h7_usart3_puts(const char *s);
-extern bool hal_stm32h7_fdcan1_init(void);
-extern bool hal_stm32h7_fdcan1_tx(uint32_t id, const uint8_t *data, uint8_t dlc);
 
 static SupervisorNode_t g_sup_node;
 static uint64_t         g_time_ns = 0ULL;

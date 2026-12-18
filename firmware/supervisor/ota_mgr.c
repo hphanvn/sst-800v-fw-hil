@@ -1,5 +1,8 @@
+// File: firmware/supervisor/ota_mgr.c
+// Responsibility: Implements dual-bank A/B OTA staging, CRC32 verification, and WWDG rollback.
+// Contract: Enforces ST_STANDBY interlock and confirms trial bank after 5 healthy WWDG windows.
+// Invariant: INVARIANT: WWDG reset during trial boot triggers automatic rollback to prior bank.
 #include "ota_mgr.h"
-#include "crc.h"
 #include <string.h>
 
 typedef struct {

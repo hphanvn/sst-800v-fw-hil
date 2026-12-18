@@ -1,3 +1,7 @@
+// File: firmware/common/hal_interface.h
+// Responsibility: Hardware Abstraction Layer (HAL) vtable decoupling portable firmware from I/O.
+// Contract: Defines SstHalOps_t callbacks for contactors, PWM, CAN, flash, reboot, and time.
+// Invariant: INVARIANT: Pure core never calls hardware registers directly; all I/O goes via HAL.
 #ifndef HAL_INTERFACE_H
 #define HAL_INTERFACE_H
 

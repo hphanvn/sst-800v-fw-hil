@@ -1,14 +1,10 @@
-#include "blackbox.h"
-#include "can_proto.h"
-#include "crc.h"
-#include "double_buf.h"
-#include "health_wdg.h"
-#include "hv_fsm.h"
-#include "mem_pool.h"
-#include "ota_mgr.h"
-#include "safety_clamp.h"
-#include "spsc_ring.h"
-#include "sso_monitor.h"
+// File: tests/unit/test_unit_main.c
+// Responsibility: Host C11 unit test suite for common, supervisor, and power_cell front doors.
+// Contract: Tests CRC vectors, lock-free IPC, safety_clamp, CAN proto, FSM, SSO, WWDG, blackbox, OTA.
+// Invariant: INVARIANT: Imports only container public_api.h front doors; runs under ASan+UBSan.
+#include "firmware/common/public_api.h"
+#include "firmware/power_cell/public_api.h"
+#include "firmware/supervisor/public_api.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -90,34 +86,40 @@ static void test_mem_pool(void) {
 }
 
 static float make_f32(uint32_t bits) {
-    union {
-        uint32_t u;
-        float    f;
-    } v;
+    union { uint32_t u; float f; } v;
     v.u = bits;
     return v.f;
 }
 
 static void test_safety_clamp(void) {
-    float out = 1.0f;
-    ASSERT_TRUE(safety_clamp_phase(0.25f, &out) && (out == 0.25f));
-    ASSERT_TRUE(!safety_clamp_phase(-0.05f, &out) && (out == 0.0f));
-    ASSERT_TRUE(!safety_clamp_phase(0.60f, &out) && (out == 0.45f));
-    ASSERT_TRUE(!safety_clamp_phase(make_f32(0x7FC00000U), &out) && (out == 0.0f)); /* NaN */
-    ASSERT_TRUE(!safety_clamp_phase(make_f32(0x7F800000U), &out) && (out == 0.0f)); /* +Inf */
-    ASSERT_TRUE(!safety_clamp_phase(make_f32(0xFF800000U), &out) && (out == 0.0f)); /* -Inf */
+    const struct { uint32_t bits; bool use_bits; float val; bool ok; float out; } cases[] = {
+        {0U, false, 0.25f, true, 0.25f},   {0U, false, -0.05f, false, 0.0f},
+        {0U, false, 0.60f, false, 0.45f},  {0x7FC00000U, true, 0.0f, false, 0.0f},
+        {0x7F800000U, true, 0.0f, false, 0.0f}, {0xFF800000U, true, 0.0f, false, 0.0f},
+    };
+    for (size_t i = 0U; i < (sizeof(cases) / sizeof(cases[0])); ++i) {
+        float out = 1.0f;
+        float d_in = cases[i].use_bits ? make_f32(cases[i].bits) : cases[i].val;
+        ASSERT_TRUE((safety_clamp_phase(d_in, &out) == cases[i].ok) && (out == cases[i].out));
+    }
 }
 
 static void test_can_proto(void) {
-    SstCellCmd_t cmd_in = {800.0f, 625.0f, 1U, 1U, 0U, 0U, 5U};
-    SstCellCmd_t cmd_out;
-    uint8_t      buf[CAN_SUP_CMD_DLC];
-    uint8_t      st = 0U, seq = 0U;
-    ASSERT_TRUE(can_encode_sup_cmd(&cmd_in, ST_ACTIVE, 5U, buf) == CAN_SUP_CMD_DLC);
-    ASSERT_TRUE(can_decode_sup_cmd(buf, &cmd_out, &st, &seq));
-    ASSERT_TRUE(st == ST_ACTIVE && seq == 5U && fabsf(cmd_out.v_bus_ref - 800.0f) < 0.2f);
-    buf[7] ^= 0xFFU; /* corrupt CRC */
-    ASSERT_TRUE(!can_decode_sup_cmd(buf, &cmd_out, &st, &seq));
+    const struct { float v_ref; float i_lim; SstFsmState_t st; uint8_t seq; } cases[] = {
+        {800.0f, 625.0f, ST_ACTIVE, 5U}, {0.0f, 0.0f, ST_STANDBY, 0U}, {800.0f, 437.5f, ST_DERATING, 15U},
+    };
+    for (size_t i = 0U; i < (sizeof(cases) / sizeof(cases[0])); ++i) {
+        SstCellCmd_t cmd_in = {cases[i].v_ref, cases[i].i_lim, 1U, 1U, 0U, 0U, cases[i].seq};
+        SstCellCmd_t cmd_out;
+        uint8_t      buf[CAN_SUP_CMD_DLC];
+        uint8_t      st = 0U, seq = 0U;
+        ASSERT_TRUE(can_encode_sup_cmd(&cmd_in, cases[i].st, cases[i].seq, buf) == CAN_SUP_CMD_DLC);
+        ASSERT_TRUE(can_decode_sup_cmd(buf, &cmd_out, &st, &seq));
+        ASSERT_TRUE((st == (uint8_t)cases[i].st) && (seq == cases[i].seq));
+        ASSERT_TRUE((fabsf(cmd_out.v_bus_ref - cases[i].v_ref) < 0.2f) && (fabsf(cmd_out.i_cell_limit - cases[i].i_lim) < 0.5f));
+        buf[7] ^= 0xFFU; /* corrupt CRC */
+        ASSERT_TRUE(!can_decode_sup_cmd(buf, &cmd_out, &st, &seq));
+    }
 }
 
 static void test_fsm_guards(void) {
@@ -131,9 +133,12 @@ static void test_fsm_guards(void) {
         hv_fsm_step_1ms(&fsm, &in);
     }
     ASSERT_TRUE(fsm.state == ST_STANDBY);
-    /* Illegal clear_fault in standby stays standby */
-    hv_fsm_post_cmd(&fsm, EV_CLEAR_FAULT);
-    ASSERT_TRUE(fsm.state == ST_STANDBY);
+    /* Illegal signals in standby stay in ST_STANDBY */
+    const SstFsmSig_t ignored[] = {EV_CLEAR_FAULT, EV_CMD_STOP};
+    for (size_t i = 0U; i < (sizeof(ignored) / sizeof(ignored[0])); ++i) {
+        hv_fsm_post_cmd(&fsm, ignored[i]);
+        ASSERT_TRUE(fsm.state == ST_STANDBY);
+    }
     /* Start -> Precharge -> Timeout after 3000 ms */
     hv_fsm_post_cmd(&fsm, EV_CMD_START);
     ASSERT_TRUE(fsm.state == ST_PRECHARGE);

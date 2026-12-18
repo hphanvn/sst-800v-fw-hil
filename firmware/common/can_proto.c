@@ -1,3 +1,7 @@
+// File: firmware/common/can_proto.c
+// Responsibility: Implements FDCAN frame packing/unpacking with CRC8 and seq4 validation.
+// Contract: Serializes SstCellCmd_t (8 B) and SstCellTlm_t (12 B) with little-endian encoding.
+// Invariant: INVARIANT: Every frame carries CRC8 over payload bytes and 4-bit sequence nibble.
 #include "can_proto.h"
 #include "crc.h"
 

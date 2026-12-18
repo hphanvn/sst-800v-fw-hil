@@ -1,3 +1,7 @@
+// File: firmware/common/mem_pool.h
+// Responsibility: Fixed-block static memory pool API for zero-heap event allocation.
+// Contract: Allocates and frees equal-sized blocks from caller-provided static storage.
+// Invariant: INVARIANT: Rejects unaligned or out-of-range pointers on mem_pool_free().
 #ifndef MEM_POOL_H
 #define MEM_POOL_H
 

@@ -1,3 +1,7 @@
+// File: sim_plant/sst_sim_api.h
+// Responsibility: Public C ABI for the MV-SST-800V 250 ns SIL digital twin shared library.
+// Contract: Exports opaque SstSimHandle_t lifecycle, stepping, fault injection, and telemetry getters.
+// Invariant: INVARIANT: Struct layouts match bench_ui/sim_abi.py ctypes definitions byte-for-byte.
 #ifndef SST_SIM_API_H
 #define SST_SIM_API_H
 

@@ -1,3 +1,7 @@
+// File: firmware/hal/stm32/hal_stm32h7_mpu.c
+// Responsibility: Minimal STM32H743 MPU, DWT, USART3, and FDCAN1 bare-metal drivers.
+// Contract: Configures D2 SRAM1 non-cacheable DMA region and serial/CAN peripherals.
+// Invariant: INVARIANT: Hardware register access isolated strictly inside hal/stm32.
 #include "stm32_regs_min.h"
 #include <stdbool.h>
 #include <stddef.h>

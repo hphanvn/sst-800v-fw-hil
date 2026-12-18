@@ -1,3 +1,7 @@
+// File: bench_ui/static/scope.js
+// Responsibility: Real-time 50 Hz oscilloscope and zoomable 600-cycle blackbox waveform renderer.
+// Contract: Exposes ScopeView(canvas) with pushSamples(), setBlackbox(), setMode(), resetZoom().
+// Invariant: INVARIANT: Pure Canvas2D rendering; never mutates telemetry payloads.
 export class ScopeView {
   constructor(canvas) {
     this.canvas = canvas;

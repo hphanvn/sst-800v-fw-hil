@@ -1,3 +1,7 @@
+// File: firmware/common/crc.c
+// Responsibility: Implements CRC8 (0x07) and IEEE 802.3 CRC32 (0xEDB88320).
+// Contract: Computes deterministic checksums over arbitrary byte buffers.
+// Invariant: INVARIANT: Standard test vector '123456789' yields CRC32=0xCBF43926, CRC8=0xF4.
 #include "crc.h"
 
 uint8_t sst_crc8(const uint8_t *data, size_t len) {
@@ -9,9 +13,9 @@ uint8_t sst_crc8(const uint8_t *data, size_t len) {
         crc ^= data[i];
         for (uint8_t b = 0U; b < 8U; ++b) {
             if ((crc & 0x80U) != 0U) {
-                crc = (uint8_t)((crc << 1U) ^ 0x07U);
+                crc = (uint8_t)(((uint32_t)crc << 1U) ^ 0x07U);
             } else {
-                crc = (uint8_t)(crc << 1U);
+                crc = (uint8_t)((uint32_t)crc << 1U);
             }
         }
     }

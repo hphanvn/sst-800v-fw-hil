@@ -1,11 +1,12 @@
+// File: firmware/power_cell/power_cell_node.h
+// Responsibility: Power Cell 50 kHz ISR, HRTIM shadow preload, and BKIN fault handler API.
+// Contract: Executes 50 kHz control loop, safety clamp, and lock-free telemetry push.
+// Invariant: INVARIANT: BKIN ISR latches PWM off immediately with zero heap or OS calls.
 #ifndef POWER_CELL_NODE_H
 #define POWER_CELL_NODE_H
 
-#include "can_proto.h"
 #include "control_loop.h"
-#include "double_buf.h"
-#include "spsc_ring.h"
-#include "sst_types.h"
+#include "firmware/common/public_api.h"
 #include <stdbool.h>
 #include <stdint.h>
 
