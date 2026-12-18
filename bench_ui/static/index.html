@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MV-SST-800V — 1 MW Solid-State Transformer HIL Bench</title>
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/academy.css">
   <script type="importmap">
   {
     "imports": {
@@ -54,13 +55,15 @@
         <span id="bkin-stat" class="mono-val">0 ns · 0 masked</span>
       </div>
     </div>
+    <button id="btn-academy" class="btn-sm btn-academy" type="button" aria-expanded="false">Guide · 0/8</button>
   </header>
 
+  <div class="workspace-shell">
   <main class="bench-grid">
     <!-- Top-Left (35%): 3D MV-SST Cabinet Cutaway + 2D Fallback -->
     <section class="panel cabinet-panel" aria-label="MV-SST-800V Cabinet Cutaway">
       <div class="panel-head">
-        <h2>MV-SST Cabinet Cutaway <span id="render-mode" class="dim-tag">(3D)</span></h2>
+        <h2>MV-SST Cabinet Cutaway <span id="render-mode" class="dim-tag">(3D)</span> <span class="dim-tag">· Click part to inspect</span></h2>
         <div class="panel-actions">
           <button id="btn-cutaway" class="btn-sm" type="button">Cutaway: ON</button>
           <button id="btn-reset-cam" class="btn-sm" type="button">Reset View</button>
@@ -68,6 +71,7 @@
       </div>
       <div id="cabinet-stage" class="cabinet-stage">
         <canvas id="cabinet-2d" class="cabinet-2d" hidden></canvas>
+        <div id="cabinet-pick-tip" class="cabinet-pick-tip" hidden></div>
         <div class="cabinet-hud">
           <span id="hud-vdc">Vdc_in: 0.0 V</span>
           <span id="hud-vbus">Vbus: 0.0 V</span>
@@ -146,6 +150,8 @@
       </div>
     </section>
   </main>
+  <aside id="academy-drawer" class="academy-drawer" aria-label="MV-SST-800V Interactive System Guide" hidden></aside>
+  </div>
 
   <script type="module" src="/static/app.js"></script>
 </body>

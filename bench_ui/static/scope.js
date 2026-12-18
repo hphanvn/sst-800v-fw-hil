@@ -14,6 +14,10 @@ export class ScopeView {
     this.bbPan = 0; // normalized [0..1]
     this.hoverIdx = -1;
     this._bindEvents();
+    if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
+      this._ro = new ResizeObserver(() => this.render());
+      this._ro.observe(canvas.parentElement);
+    }
   }
 
   _bindEvents() {

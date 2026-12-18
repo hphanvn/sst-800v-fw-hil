@@ -30,7 +30,20 @@ def test_ui_assets_websocket_and_all_16_commands(tmp_path: Path) -> None:
         r_idx = client.get("/")
         assert r_idx.status_code == 200
         assert "MV-SST-800V" in r_idx.text
-        for asset in ("/static/styles.css", "/static/app.js", "/static/cabinet3d.js", "/static/scope.js"):
+        assert 'id="academy-drawer"' in r_idx.text
+        assert 'id="btn-academy"' in r_idx.text
+        for asset in (
+            "/static/styles.css",
+            "/static/academy.css",
+            "/static/app.js",
+            "/static/cabinet3d.js",
+            "/static/cabinet2d.js",
+            "/static/scope.js",
+            "/static/academy.js",
+            "/static/academy_curriculum.js",
+            "/static/academy_components.js",
+            "/static/academy_diagrams.js",
+        ):
             assert client.get(asset).status_code == 200
 
         # 2. WebSocket telemetry stream
@@ -97,6 +110,13 @@ def test_ui_assets_websocket_and_all_16_commands(tmp_path: Path) -> None:
         assert client.post("/api/cmd", json={"action": "ota_bad"}).json()["ok"] is True
         assert client.post("/api/cmd", json={"action": "bypass_precharge"}).json()["state"]["telemetry"]["fsm_state"] == ST_FAULT_LATCHED
         assert client.post("/api/cmd", json={"action": "clear_fault"}).status_code == 200
+        assert client.post("/api/cmd", json={"action": "start"}).status_code == 200
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline:
+            if client.get("/api/telemetry").json()["telemetry"]["fsm_state"] == ST_ACTIVE:
+                break
+            time.sleep(0.05)
+        assert client.get("/api/telemetry").json()["telemetry"]["fsm_state"] == ST_ACTIVE
         r_nan = client.post("/api/cmd", json={"action": "ctrl_nan"}).json()
         assert r_nan["ok"] is True
         nan_tel = r_nan["state"]["telemetry"]

@@ -1,7 +1,7 @@
 # Container: `bench_ui`
 
 ## Responsibility
-Owns the Python ctypes ABI bridge (`sim_abi`, `sim_bridge`), pure-Python blackbox parser (`blackbox_parser`), SCADA state orchestration (`bench_state`), FastAPI/WebSocket server (`server`), and 3D Web UI (`static/`).
+Owns the Python ctypes ABI bridge (`sim_abi`, `sim_bridge`), pure-Python blackbox parser (`blackbox_parser`), SCADA state orchestration (`bench_state`), FastAPI/WebSocket server (`server`), and 3D Web UI + Interactive System Guide (`static/`).
 
 ## Front-Door Contract
 - Entry point: `bench_ui/__init__.py`

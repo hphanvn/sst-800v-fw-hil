@@ -4,6 +4,7 @@
 // Invariant: INVARIANT: Logs malformed telemetry frames instead of swallowing parse errors.
 import { CabinetView } from "/static/cabinet3d.js";
 import { ScopeView } from "/static/scope.js";
+import { AcademyPanel } from "/static/academy.js";
 
 const fsmBadge = document.getElementById("fsm-badge");
 const otaBadge = document.getElementById("ota-badge");
@@ -24,12 +25,22 @@ const bbBadge = document.getElementById("bb-badge");
 const bbControls = document.getElementById("bb-controls");
 const cmdStatus = document.getElementById("cmd-status");
 
+let academy = null;
+
 const cabinet = new CabinetView(
   document.getElementById("cabinet-stage"),
   document.getElementById("cabinet-2d"),
-  document.getElementById("render-mode")
+  document.getElementById("render-mode"),
+  (partId) => academy && academy.openComponent(partId),
+  document.getElementById("cabinet-pick-tip")
 );
 const scope = new ScopeView(document.getElementById("scope-canvas"));
+academy = new AcademyPanel({
+  drawerEl: document.getElementById("academy-drawer"),
+  toggleBtn: document.getElementById("btn-academy"),
+  onRunCmd: (action) => sendCmd(action),
+  onFocusPart: (partId) => cabinet.setFocusedPart(partId),
+});
 
 let lastBbSeq = 0;
 
@@ -89,6 +100,7 @@ function applyFrame(frame) {
 
   cabinet.update(t);
   scope.pushSamples(frame.samples || [t]);
+  academy.update(frame);
 
   if (t.blackbox_ready && t.blackbox_seq !== lastBbSeq) {
     lastBbSeq = t.blackbox_seq;

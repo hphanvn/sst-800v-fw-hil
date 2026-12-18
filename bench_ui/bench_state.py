@@ -129,6 +129,7 @@ class BenchState:
             self.sim.set_grid_sag(0.0)
             self.sim.set_sso(0.0, 22.0)
             self.sim.set_fan_speed(100.0)
+            self.sim.inject_bypass_precharge(False)
             self.sim.cmd_clear_fault()
             return {"ok": True, "action": action, "message": "Faults cleared"}
         if action == "toggle_speed":

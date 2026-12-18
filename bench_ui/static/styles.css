@@ -86,15 +86,47 @@ html, body {
 }
 .bit-pill.on { background: oklch(0.28 0.08 150); color: var(--ok); border-color: var(--ok); }
 
-/* Split-screen layout: Top-Left 35% + Top-Right 40% (approx 46/54 width split) & Bottom 25% */
-.bench-grid {
+/* Workspace shell & split-screen bench grid */
+.workspace-shell {
   height: calc(100vh - 52px);
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.bench-grid {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   padding: 8px;
   display: grid;
   grid-template-columns: 44fr 56fr;
   grid-template-rows: 72fr 28fr;
   gap: 8px;
 }
+
+.btn-academy {
+  border-color: var(--accent);
+  color: var(--ink-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn-academy.is-open { background: oklch(0.30 0.08 220); }
+
+.cabinet-pick-tip {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 8px;
+  background: oklch(0.16 0.014 245 / 0.94);
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-primary);
+  pointer-events: none;
+}
+.cabinet-pick-tip[hidden] { display: none; }
 
 .panel {
   background: var(--bg-canvas);
