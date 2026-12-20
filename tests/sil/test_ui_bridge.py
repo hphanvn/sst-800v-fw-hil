@@ -29,22 +29,35 @@ def test_ui_assets_websocket_and_all_16_commands(tmp_path: Path) -> None:
         # 1. Static HTML & JS/CSS
         r_idx = client.get("/")
         assert r_idx.status_code == 200
+        assert r_idx.headers.get("cache-control") == "no-store"
         assert "MV-SST-800V" in r_idx.text
-        assert 'id="academy-drawer"' in r_idx.text
-        assert 'id="btn-academy"' in r_idx.text
+        assert 'id="scada-tabs"' in r_idx.text
+        assert 'id="sld-panel"' in r_idx.text
+        assert 'id="controller-panel"' in r_idx.text
+        assert 'id="alarm-panel"' in r_idx.text
+        assert 'id="btn-ack-alarms"' in r_idx.text
+        assert "cabinet-hud" not in r_idx.text
+        assert "btn-reset-cam" not in r_idx.text
+        assert "comms-panel" not in r_idx.text
+        assert "academy-drawer" not in r_idx.text
         for asset in (
             "/static/styles.css",
-            "/static/academy.css",
             "/static/app.js",
             "/static/cabinet3d.js",
             "/static/cabinet2d.js",
+            "/static/scene_textures.js",
+            "/static/scene_parts_hv.js",
+            "/static/scene_parts_cells.js",
+            "/static/scene_parts_comms.js",
+            "/static/sld_mimic.js",
+            "/static/scada_alarms.js",
+            "/static/scada_panels.js",
             "/static/scope.js",
-            "/static/academy.js",
-            "/static/academy_curriculum.js",
-            "/static/academy_components.js",
-            "/static/academy_diagrams.js",
         ):
-            assert client.get(asset).status_code == 200
+            r_asset = client.get(asset)
+            assert r_asset.status_code == 200
+            if asset == "/static/app.js":
+                assert r_asset.headers.get("cache-control") == "no-store"
 
         # 2. WebSocket telemetry stream
         with client.websocket_connect("/ws/telemetry") as ws:
@@ -135,3 +148,56 @@ def test_ui_assets_websocket_and_all_16_commands(tmp_path: Path) -> None:
             with client.websocket_connect("/ws/telemetry", headers={"origin": "https://evil.example"}):
                 pass
         assert exc_info.value.code == 1008
+
+
+def test_loopback_cors_and_dual_client_ws_sync(tmp_path: Path) -> None:
+    app = create_app(work_dir=tmp_path)
+    with TestClient(app) as client:
+        # 1. Loopback CORS preflight allowed for tutorial origin (port 8001)
+        r_pre = client.options(
+            "/api/cmd",
+            headers={
+                "Origin": "http://127.0.0.1:8001",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Content-Type",
+            },
+        )
+        assert r_pre.status_code == 200
+        assert r_pre.headers.get("access-control-allow-origin") == "http://127.0.0.1:8001"
+
+        # 2. External origin does not receive CORS allow header
+        r_ext = client.get("/api/telemetry", headers={"Origin": "https://evil.example"})
+        assert r_ext.status_code == 200
+        assert "access-control-allow-origin" not in r_ext.headers
+
+        # 3. Dual-client WebSocket sync (SCADA 8000 <-> tutorial client 8001)
+        with (
+            client.websocket_connect("/ws/telemetry", headers={"origin": "http://127.0.0.1:8000"}) as ws_scada,
+            client.websocket_connect("/ws/telemetry", headers={"origin": "http://127.0.0.1:8001"}) as ws_tut,
+        ):
+            assert ws_scada.receive_json()["telemetry"]["fsm_state"] == ST_STANDBY
+            assert ws_tut.receive_json()["telemetry"]["fsm_state"] == ST_STANDBY
+
+            ws_tut.send_json({"action": "start"})
+            active = False
+            for _ in range(100):
+                if ws_scada.receive_json()["telemetry"]["fsm_state"] == ST_ACTIVE:
+                    active = True
+                    break
+            assert active is True
+
+            ws_tut.send_json({"action": "gpu_step"})
+            gpu_on = False
+            for _ in range(20):
+                if ws_scada.receive_json()["toggles"]["gpu_high"] is True:
+                    gpu_on = True
+                    break
+            assert gpu_on is True
+
+            ws_tut.send_json({"action": "stop"})
+            stopped = False
+            for _ in range(60):
+                if ws_scada.receive_json()["telemetry"]["fsm_state"] == ST_STANDBY:
+                    stopped = True
+                    break
+            assert stopped is True

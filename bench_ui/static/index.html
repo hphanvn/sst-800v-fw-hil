@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MV-SST-800V — 1 MW Solid-State Transformer HIL Bench</title>
-  <link rel="stylesheet" href="/static/styles.css">
-  <link rel="stylesheet" href="/static/academy.css">
+  <title>MV-SST-800V — Industrial 3D HIL SCADA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css?v=3">
   <script type="importmap">
   {
     "imports": {
@@ -16,143 +18,180 @@
   </script>
 </head>
 <body>
-  <header class="proof-bar" aria-label="Firmware telemetry proof strip">
+  <header class="proof-bar" aria-label="ISA-101 process telemetry strip">
     <div class="brand">
-      <span class="brand-title">MV-SST-800V</span>
-      <span class="brand-sub">1 MW · 1200V→800V DC · 50 kHz SiC DAB</span>
+      <span class="brand-title">SST-MV-800V-01</span>
+      <span class="brand-sub">BAY-A · 1.0 MW · 1200/800V · 50kHz</span>
     </div>
 
     <div class="proof-metrics">
       <div class="metric-cell">
-        <span class="metric-lbl">FSM STATE</span>
+        <span class="metric-lbl">MODE / FSM</span>
         <span id="fsm-badge" class="state-badge state-standby">ST_STANDBY</span>
       </div>
       <div class="metric-cell">
-        <span class="metric-lbl">OTA BANK / RESET</span>
+        <span class="metric-lbl">V_BUS [720..860V]</span>
+        <div class="kpi-wrap">
+          <div class="kpi-bar">
+            <div class="kpi-safe" style="left:75%;width:16%"></div>
+            <div id="kpi-vbus-needle" class="kpi-needle" style="left:0%"></div>
+          </div>
+          <span id="kpi-vbus-val" class="mono-val">0.0 V</span>
+        </div>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-lbl">P_OUT / CAP</span>
+        <div class="kpi-wrap">
+          <div class="kpi-bar"><div id="kpi-pwr-fill" class="kpi-fill" style="width:0%"></div></div>
+          <span id="power-cap" class="mono-val">0.0 / 1000 kW</span>
+        </div>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-lbl">SiC Tj [85/105C]</span>
+        <div class="kpi-wrap">
+          <div class="kpi-bar">
+            <div class="kpi-tick-warn" style="left:65%"></div>
+            <div class="kpi-tick-trip" style="left:85%"></div>
+            <div id="kpi-tj-needle" class="kpi-needle" style="left:25%"></div>
+          </div>
+          <span id="kpi-tj-val" class="mono-val">25.0 °C</span>
+        </div>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-lbl">MCU WCET / WWDG</span>
+        <div class="mcu-health">
+          <div class="kpi-bar"><div id="wcet-fill" class="wcet-fill"></div></div>
+          <span id="wcet-val" class="mono-val">0.0 us</span>
+          <div id="wwdg-bits" class="wwdg-bits">
+            <span class="bit-pill" data-bit="1">ISR</span>
+            <span class="bit-pill" data-bit="2">FSM</span>
+            <span class="bit-pill" data-bit="4">COMMS</span>
+          </div>
+        </div>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-lbl">FLASH / RESET</span>
         <span id="ota-badge" class="mono-val">BANK A · v1.0.0 · POR</span>
       </div>
-      <div class="metric-cell">
-        <span class="metric-lbl">ISR WCET (20.0 us)</span>
-        <div class="wcet-wrap">
-          <div class="wcet-track"><div id="wcet-fill" class="wcet-fill"></div></div>
-          <span id="wcet-val" class="mono-val">0.0 us</span>
-        </div>
-      </div>
-      <div class="metric-cell">
-        <span class="metric-lbl">WWDG [4..12 ms]</span>
-        <div id="wwdg-bits" class="wwdg-bits">
-          <span class="bit-pill" data-bit="1">ISR</span>
-          <span class="bit-pill" data-bit="2">FSM</span>
-          <span class="bit-pill" data-bit="4">COMMS</span>
-        </div>
-      </div>
-      <div class="metric-cell">
-        <span class="metric-lbl">POWER / CAP</span>
-        <span id="power-cap" class="mono-val">0.0 kW / 1000 kW</span>
-      </div>
-      <div class="metric-cell">
-        <span class="metric-lbl">BKIN / LEB</span>
-        <span id="bkin-stat" class="mono-val">0 ns · 0 masked</span>
-      </div>
     </div>
-    <button id="btn-academy" class="btn-sm btn-academy" type="button" aria-expanded="false">Guide · 0/8</button>
+    <span id="ws-status" class="ws-pill">LINK INIT</span>
   </header>
 
-  <div class="workspace-shell">
-  <main class="bench-grid">
-    <!-- Top-Left (35%): 3D MV-SST Cabinet Cutaway + 2D Fallback -->
-    <section class="panel cabinet-panel" aria-label="MV-SST-800V Cabinet Cutaway">
-      <div class="panel-head">
-        <h2>MV-SST Cabinet Cutaway <span id="render-mode" class="dim-tag">(3D)</span> <span class="dim-tag">· Click part to inspect</span></h2>
-        <div class="panel-actions">
-          <button id="btn-cutaway" class="btn-sm" type="button">Cutaway: ON</button>
-          <button id="btn-reset-cam" class="btn-sm" type="button">Reset View</button>
-        </div>
-      </div>
-      <div id="cabinet-stage" class="cabinet-stage">
-        <canvas id="cabinet-2d" class="cabinet-2d" hidden></canvas>
-        <div id="cabinet-pick-tip" class="cabinet-pick-tip" hidden></div>
-        <div class="cabinet-hud">
-          <span id="hud-vdc">Vdc_in: 0.0 V</span>
-          <span id="hud-vbus">Vbus: 0.0 V</span>
-          <span id="hud-tj">Tj: 45.0 °C</span>
-          <span id="hud-contactors">PRE: OPEN · MAIN: OPEN</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Top-Right (40%): 4-Channel Oscilloscope + Auto Black-Box Replay -->
-    <section class="panel scope-panel" aria-label="4-Channel Oscilloscope and Black-Box">
-      <div class="panel-head">
-        <h2 id="scope-title">4-Ch Real-Time Oscilloscope</h2>
-        <div class="panel-actions">
-          <span id="bb-badge" class="bb-badge" hidden>600-Cycle Black-Box (CRC32: VALID)</span>
-          <button id="btn-scope-mode" class="btn-sm" type="button">View: Live</button>
-        </div>
-      </div>
-      <div class="scope-wrap">
-        <canvas id="scope-canvas"></canvas>
-        <div id="bb-controls" class="bb-controls" hidden>
-          <span id="bb-meta" class="mono-val">Trigger t = 0 us · Scroll: Zoom · Drag: Pan</span>
-          <button id="btn-bb-reset-zoom" class="btn-sm" type="button">Reset Zoom</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bottom (25%): 16-Button Fault Injection Deck + FDCAN & UART Log -->
-    <section class="panel deck-panel" aria-label="Fault Injection Deck and Firmware Proof">
-      <div class="deck-layout">
-        <div class="controls-col">
-          <div class="deck-group">
-            <span class="group-lbl">CONTROL &amp; PACING</span>
-            <div class="btn-row">
-              <button class="btn btn-primary" data-cmd="start" type="button">Start</button>
-              <button class="btn" data-cmd="stop" type="button">Controlled Stop</button>
-              <button class="btn" data-cmd="clear_fault" type="button">Clear Fault</button>
-              <button id="btn-speed" class="btn" data-cmd="toggle_speed" type="button">Time: 1x</button>
-            </div>
-          </div>
-          <div class="deck-group">
-            <span class="group-lbl">GRID, LOAD &amp; THERMAL</span>
-            <div class="btn-row">
-              <button class="btn" data-cmd="gpu_step" data-toggle="gpu_high" type="button">800 kW GPU Step</button>
-              <button class="btn" data-cmd="grid_sag" data-toggle="grid_sag" type="button">Grid Sag (-30%)</button>
-              <button class="btn" data-cmd="sso_22hz" data-toggle="sso_active" type="button">Inject 22 Hz SSO</button>
-              <button class="btn" data-cmd="block_fans" data-toggle="fans_blocked" type="button">Block Fans</button>
-            </div>
-          </div>
-          <div class="deck-group">
-            <span class="group-lbl">FAULT INJECTION &amp; OTA</span>
-            <div class="btn-row">
-              <button class="btn btn-warn" data-cmd="kill_cell2" data-toggle="kill_cell2" type="button">Kill Cell #2 (N+1)</button>
-              <button class="btn btn-danger" data-cmd="bus_short" type="button">Inject 800V Short (BKIN)</button>
-              <button class="btn btn-danger" data-cmd="ctrl_nan" type="button">Inject Controls NaN</button>
-              <button class="btn btn-warn" data-cmd="cut_can" data-toggle="can_cut" type="button">Cut FDCAN</button>
-              <button class="btn btn-warn" data-cmd="freeze_fsm" data-toggle="fsm_frozen" type="button">Freeze FSM (WWDG)</button>
-              <button class="btn" data-cmd="ota_valid" type="button">OTA Valid</button>
-              <button class="btn btn-warn" data-cmd="ota_bad" type="button">OTA Bad (Auto-Rollback)</button>
-              <button class="btn btn-danger" data-cmd="bypass_precharge" type="button">Demo: Bypass Precharge</button>
-            </div>
-          </div>
-          <div id="cmd-status" class="cmd-status" aria-live="polite"></div>
-        </div>
-
-        <div class="logs-col">
-          <div class="log-pane">
-            <div class="log-head">LIVE FDCAN STREAM (ID · SEQ · CRC8)</div>
-            <div id="can-log" class="log-body"></div>
-          </div>
-          <div class="log-pane">
-            <div class="log-head">FIRMWARE UART LOG</div>
-            <div id="uart-log" class="log-body"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-  <aside id="academy-drawer" class="academy-drawer" aria-label="MV-SST-800V Interactive System Guide" hidden></aside>
+  <div class="alarm-banner" aria-label="IEC 62682 alarm annunciator strip">
+    <div class="alm-counters">
+      <span id="alm-unack-cnt" class="alm-cnt">UNACK: 0</span>
+      <span id="alm-act-cnt" class="alm-cnt">ACT: 0</span>
+    </div>
+    <div id="annunciator-strip" class="alm-summary" title="Open Alarms / SOE">
+      <span class="alm-normal">NO ACTIVE ALARMS — ALL INTERLOCKS NORMAL</span>
+    </div>
+    <button id="btn-ack-alarms" class="btn-sm" type="button" disabled>ACK ALARMS</button>
   </div>
 
-  <script type="module" src="/static/app.js"></script>
+  <div class="workspace-shell">
+    <main class="bench-grid">
+      <section class="panel cabinet-panel" aria-label="MV-SST-800V 3D Digital Twin">
+        <div class="panel-head">
+          <h2>3D Substation Enclosure <span id="render-mode" class="dim-tag">(3D)</span></h2>
+          <div class="panel-actions">
+            <button class="btn-sm is-active" data-cam="overview" type="button">Overview</button>
+            <button class="btn-sm" data-cam="hv" type="button">HV Bay</button>
+            <button class="btn-sm" data-cam="cells" type="button">Cells</button>
+            <button class="btn-sm" data-cam="comms" type="button">Comms</button>
+            <button class="btn-sm" data-cam="output" type="button">Output</button>
+            <button id="btn-labels" class="btn-sm" type="button">Labels: OFF</button>
+            <button id="btn-cutaway" class="btn-sm" type="button">Cutaway: ON</button>
+          </div>
+        </div>
+        <div id="cabinet-stage" class="cabinet-stage">
+          <canvas id="cabinet-2d" class="cabinet-2d" hidden></canvas>
+          <div id="cabinet-labels" class="cabinet-labels" hidden></div>
+          <div id="cabinet-pick-tip" class="cabinet-pick-tip" hidden></div>
+          <div id="part-inspector" class="part-inspector" hidden></div>
+        </div>
+      </section>
+
+      <section class="panel scope-panel" aria-label="SCADA Mimic, Oscilloscope, Controller &amp; Alarms">
+        <div class="panel-head">
+          <div id="scada-tabs" class="scada-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected="true" class="btn-sm is-active" data-rtab="scope">Oscilloscope</button>
+            <button type="button" role="tab" aria-selected="false" class="btn-sm" data-rtab="sld">SLD Mimic</button>
+            <button type="button" role="tab" aria-selected="false" class="btn-sm" data-rtab="controller">Controller &amp; Comms</button>
+            <button type="button" role="tab" aria-selected="false" class="btn-sm" data-rtab="alarms">Alarms / SOE</button>
+          </div>
+          <div class="panel-actions">
+            <span id="bb-badge" class="bb-badge" hidden>600-Cycle Black-Box (CRC32: VALID)</span>
+            <button id="btn-scope-mode" class="btn-sm" type="button" hidden>View: Live</button>
+          </div>
+        </div>
+        <div id="scope-tab-pane" class="scope-wrap">
+          <canvas id="scope-canvas"></canvas>
+          <div id="bb-controls" class="bb-controls" hidden>
+            <span id="bb-meta" class="mono-val">Trigger t = 0 us · Scroll: Zoom · Drag: Pan</span>
+            <button id="btn-bb-reset-zoom" class="btn-sm" type="button">Reset Zoom</button>
+          </div>
+        </div>
+        <div id="sld-panel" class="scada-scroll sld-wrap" hidden></div>
+        <div id="controller-panel" class="scada-scroll" hidden>
+          <div id="controller-cards" class="scada-cards"></div>
+          <div class="inline-logs">
+            <div class="log-pane">
+              <div class="log-head">FDCAN1 WIRE FRAMES (ID · SEQ · CRC8)</div>
+              <div id="can-log" class="log-body"></div>
+            </div>
+            <div class="log-pane">
+              <div class="log-head">USART3 CONTROLLER CONSOLE</div>
+              <div id="uart-log" class="log-body"></div>
+            </div>
+          </div>
+        </div>
+        <div id="alarm-panel" class="scada-scroll" hidden></div>
+      </section>
+
+      <section class="panel deck-panel" aria-label="Industrial Operator Console">
+        <div class="deck-layout">
+          <div class="ops-col">
+            <div class="deck-group">
+              <span class="group-lbl">PLANT SEQUENCE &amp; BREAKER CONTROL</span>
+              <div class="btn-row">
+                <button class="btn btn-primary" data-cmd="start" type="button">Energize / Start</button>
+                <button class="btn" data-cmd="stop" type="button">Controlled Stop</button>
+                <button class="btn" data-cmd="clear_fault" type="button">Fault Reset</button>
+                <button id="btn-speed" class="btn" data-cmd="toggle_speed" type="button">Time: 1x</button>
+              </div>
+            </div>
+            <div class="permit-bar">
+              <span id="perm-start" class="perm-chip">START: READY</span>
+              <span id="perm-reset" class="perm-chip">RESET: STANDBY</span>
+              <span id="perm-ota" class="perm-chip">OTA: PERMITTED</span>
+              <span id="cmd-status" class="cmd-status" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="hil-col">
+            <div class="deck-group">
+              <span class="group-lbl">HIL DISTURBANCE, LOAD, THERMAL &amp; FAULT BENCH</span>
+              <div class="btn-row">
+                <button class="btn" data-cmd="gpu_step" data-toggle="gpu_high" type="button">800 kW GPU Step</button>
+                <button class="btn" data-cmd="grid_sag" data-toggle="grid_sag" type="button">Grid Sag (-30%)</button>
+                <button class="btn" data-cmd="sso_22hz" data-toggle="sso_active" type="button">Inject 22 Hz SSO</button>
+                <button class="btn" data-cmd="block_fans" data-toggle="fans_blocked" type="button">Block Fans</button>
+                <button class="btn btn-warn" data-cmd="kill_cell2" data-toggle="kill_cell2" type="button">Kill Cell #2 (N+1)</button>
+                <button class="btn btn-danger" data-cmd="bus_short" type="button">800V Short (BKIN)</button>
+                <button class="btn btn-danger" data-cmd="ctrl_nan" type="button">Controls NaN</button>
+                <button class="btn btn-warn" data-cmd="cut_can" data-toggle="can_cut" type="button">Cut FDCAN</button>
+                <button class="btn btn-warn" data-cmd="freeze_fsm" data-toggle="fsm_frozen" type="button">Freeze FSM (WWDG)</button>
+                <button class="btn" data-cmd="ota_valid" type="button">OTA Valid</button>
+                <button class="btn btn-warn" data-cmd="ota_bad" type="button">OTA Bad (Rollback)</button>
+                <button class="btn btn-danger" data-cmd="bypass_precharge" type="button">Bypass Precharge</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/static/app.js?v=3"></script>
 </body>
 </html>

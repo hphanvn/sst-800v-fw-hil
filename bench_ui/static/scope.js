@@ -1,5 +1,5 @@
 // File: bench_ui/static/scope.js
-// Responsibility: Real-time 50 Hz oscilloscope and zoomable 600-cycle blackbox waveform renderer.
+// Responsibility: Industrial DSO 50 Hz oscilloscope and zoomable 600-cycle blackbox waveform renderer.
 // Contract: Exposes ScopeView(canvas) with pushSamples(), setBlackbox(), setMode(), resetZoom().
 // Invariant: INVARIANT: Pure Canvas2D rendering; never mutates telemetry payloads.
 export class ScopeView {
@@ -8,10 +8,10 @@ export class ScopeView {
     this.ctx = canvas.getContext("2d");
     this.history = [];
     this.maxSamples = 240;
-    this.mode = "live"; // "live" | "blackbox"
+    this.mode = "live";
     this.bbData = null;
     this.bbZoom = 1;
-    this.bbPan = 0; // normalized [0..1]
+    this.bbPan = 0;
     this.hoverIdx = -1;
     this._bindEvents();
     if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
@@ -30,10 +30,7 @@ export class ScopeView {
       this.render();
     }, { passive: false });
 
-    this.canvas.addEventListener("mousedown", (e) => {
-      dragging = true;
-      lastX = e.clientX;
-    });
+    this.canvas.addEventListener("mousedown", (e) => { dragging = true; lastX = e.clientX; });
     window.addEventListener("mouseup", () => { dragging = false; });
     this.canvas.addEventListener("mousemove", (e) => {
       const rect = this.canvas.getBoundingClientRect();
@@ -54,75 +51,63 @@ export class ScopeView {
   }
 
   pushSamples(samples) {
-    for (const s of samples) {
-      this.history.push(s);
-    }
-    if (this.history.length > this.maxSamples) {
-      this.history.splice(0, this.history.length - this.maxSamples);
-    }
-    if (this.mode === "live") {
-      this.render();
-    }
+    for (const s of samples) this.history.push(s);
+    if (this.history.length > this.maxSamples) this.history.splice(0, this.history.length - this.maxSamples);
+    if (this.mode === "live") this.render();
   }
 
   setBlackbox(bbData) {
-    this.bbData = bbData;
-    this.bbZoom = 1;
-    this.bbPan = 0;
+    this.bbData = bbData; this.bbZoom = 1; this.bbPan = 0;
     this.hoverIdx = bbData ? bbData.trigger_index : -1;
-    this.mode = "blackbox";
-    this.render();
+    this.mode = "blackbox"; this.render();
   }
-
-  setMode(mode) {
-    this.mode = mode;
-    this.render();
-  }
-
-  resetZoom() {
-    this.bbZoom = 1;
-    this.bbPan = 0;
-    this.render();
-  }
+  setMode(mode) { this.mode = mode; this.render(); }
+  resetZoom() { this.bbZoom = 1; this.bbPan = 0; this.render(); }
 
   render() {
-    const c = this.canvas;
-    const rect = c.parentElement.getBoundingClientRect();
-    const w = Math.max(300, Math.floor(rect.width));
-    const h = Math.max(220, Math.floor(rect.height));
-    if (c.width !== w || c.height !== h) {
-      c.width = w;
-      c.height = h;
-    }
+    const c = this.canvas, rect = c.parentElement.getBoundingClientRect();
+    const w = Math.max(300, Math.floor(rect.width)), h = Math.max(220, Math.floor(rect.height));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const ctx = this.ctx;
-    ctx.fillStyle = "#0e131a";
+    ctx.fillStyle = "#0b0f14";
     ctx.fillRect(0, 0, w, h);
-
-    if (this.mode === "blackbox" && this.bbData) {
-      this._renderBlackbox(ctx, w, h);
-    } else {
-      this._renderLive(ctx, w, h);
-    }
+    if (this.mode === "blackbox" && this.bbData) this._renderBlackbox(ctx, w, h);
+    else this._renderLive(ctx, w, h);
   }
 
-  _drawChannel(ctx, data, getter, minV, maxV, yTop, yH, color, label, refVal = null) {
-    const w = this.canvas.width;
-    ctx.strokeStyle = "#1e293b";
+  _drawGraticule(ctx, w, yTop, yH, minV, maxV, unit) {
+    ctx.strokeStyle = "#161f2b";
     ctx.lineWidth = 1;
-    ctx.strokeRect(0, yTop, w, yH);
-
-    if (refVal !== null) {
-      const ry = yTop + yH - ((refVal - minV) / (maxV - minV)) * yH;
-      ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = "#475569";
-      ctx.beginPath();
-      ctx.moveTo(0, ry);
-      ctx.lineTo(w, ry);
-      ctx.stroke();
-      ctx.restore();
+    for (let col = 1; col < 10; col++) {
+      const gx = (col / 10) * w;
+      ctx.beginPath(); ctx.moveTo(gx, yTop); ctx.lineTo(gx, yTop + yH); ctx.stroke();
     }
+    for (let row = 1; row < 4; row++) {
+      const gy = yTop + (row / 4) * yH;
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+    }
+    ctx.strokeStyle = "#263344";
+    ctx.strokeRect(0, yTop, w, yH);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10px monospace";
+    ctx.fillText(`${maxV}${unit}`, w - 44, yTop + 11);
+    ctx.fillText(`${minV}${unit}`, w - 44, yTop + yH - 4);
+  }
 
+  _drawLimit(ctx, w, yTop, yH, minV, maxV, val, color, tag) {
+    const y = yTop + yH - ((val - minV) / (maxV - minV)) * yH;
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = color;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = color;
+    ctx.font = "10px monospace";
+    ctx.fillText(tag, w - 102, Math.max(yTop + 10, y - 3));
+  }
+
+  _drawTrace(ctx, data, getter, minV, maxV, yTop, yH, color, label, xLbl = 8, yLblOff = 14) {
+    const w = this.canvas.width;
     if (data.length > 1) {
       ctx.strokeStyle = color;
       ctx.lineWidth = 1.6;
@@ -131,63 +116,72 @@ export class ScopeView {
         const x = (i / (data.length - 1)) * w;
         const val = Math.min(maxV, Math.max(minV, getter(data[i])));
         const y = yTop + yH - ((val - minV) / (maxV - minV)) * yH;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();
     }
     ctx.fillStyle = color;
-    ctx.font = "11px monospace";
+    ctx.font = "bold 11px monospace";
     const last = data.length ? getter(data[data.length - 1]).toFixed(1) : "0.0";
-    ctx.fillText(`${label}: ${last}`, 8, yTop + 14);
+    ctx.fillText(`${label}: ${last}`, xLbl, yTop + yLblOff);
   }
 
   _renderLive(ctx, w, h) {
-    const chH = h / 4;
-    const d = this.history;
-    this._drawChannel(ctx, d, (s) => s.v_bus, 0, 950, 0, chH, "#38bdf8", "CH1 V_bus (V)", 800);
-    this._drawChannel(ctx, d, (s) => s.i_cell1, 0, 1000, chH, chH, "#4ade80", "CH2 I_cell1 (A)");
-    this._drawChannel(ctx, d, (s) => s.i_cell2, 0, 1000, chH, chH, "#a78bfa", "      I_cell2 (A)");
-    this._drawChannel(ctx, d, (s) => s.phase_d1 * 100, 0, 50, chH * 2, chH, "#fbbf24", "CH3 Phase d1 (%)");
-    this._drawChannel(ctx, d, (s) => s.tj_c, 20, 120, chH * 3, chH, "#f87171", "CH4 SiC Tj (°C)", 85);
+    const chH = h / 4, d = this.history;
+    this._drawGraticule(ctx, w, 0, chH, 0, 950, "V");
+    this._drawLimit(ctx, w, 0, chH, 0, 950, 860, "#991b1b", "860V OV");
+    this._drawLimit(ctx, w, 0, chH, 0, 950, 800, "#475569", "800V REF");
+    this._drawLimit(ctx, w, 0, chH, 0, 950, 720, "#92400e", "720V UV");
+    this._drawTrace(ctx, d, (s) => s.v_bus, 0, 950, 0, chH, "#38bdf8", "CH1 V_bus (V)");
+
+    this._drawGraticule(ctx, w, chH, chH, 0, 1000, "A");
+    this._drawTrace(ctx, d, (s) => s.i_cell1, 0, 1000, chH, chH, "#4ade80", "CH2 I_cell1 (A)");
+    this._drawTrace(ctx, d, (s) => s.i_cell2, 0, 1000, chH, chH, "#a78bfa", "I_cell2 (A)", 154);
+
+    this._drawGraticule(ctx, w, chH * 2, chH, 0, 50, "%");
+    this._drawTrace(ctx, d, (s) => s.phase_d1 * 100, 0, 50, chH * 2, chH, "#fbbf24", "CH3 d1 (%)");
+    this._drawTrace(ctx, d, (s) => s.phase_d2 * 100, 0, 50, chH * 2, chH, "#c084fc", "d2 (%)", 134);
+
+    this._drawGraticule(ctx, w, chH * 3, chH, 20, 120, "C");
+    this._drawLimit(ctx, w, chH * 3, chH, 20, 120, 105, "#991b1b", "105C TRIP");
+    this._drawLimit(ctx, w, chH * 3, chH, 20, 120, 85, "#92400e", "85C WARN");
+    this._drawTrace(ctx, d, (s) => s.tj_c, 20, 120, chH * 3, chH, "#f87171", "CH4 SiC Tj (C)");
   }
 
   _renderBlackbox(ctx, w, h) {
-    const recs = this.bbData.records;
-    const n = recs.length;
+    const recs = this.bbData.records, n = recs.length;
     const start = Math.floor(this.bbPan * n);
     const count = Math.max(10, Math.floor(n / this.bbZoom));
     const slice = recs.slice(start, start + count);
     const chH = (h - 32) / 4;
 
-    this._drawChannel(ctx, slice, (s) => s.v_bus, 0, 950, 0, chH, "#38bdf8", "BB V_bus (V)", 800);
-    this._drawChannel(ctx, slice, (s) => s.i_load, 0, 4000, chH, chH, "#f43f5e", "BB I_load (A)");
-    this._drawChannel(ctx, slice, (s) => s.i_cell1, 0, 1000, chH * 2, chH, "#4ade80", "BB I_cell1 (A)");
-    this._drawChannel(ctx, slice, (s) => s.phase_d1 * 100, 0, 50, chH * 3, chH, "#fbbf24", "BB Phase d1 (%)");
+    this._drawGraticule(ctx, w, 0, chH, 0, 950, "V");
+    this._drawLimit(ctx, w, 0, chH, 0, 950, 800, "#475569", "800V REF");
+    this._drawTrace(ctx, slice, (s) => s.v_bus, 0, 950, 0, chH, "#38bdf8", "BB V_bus (V)");
+
+    this._drawGraticule(ctx, w, chH, chH, 0, 4000, "A");
+    this._drawTrace(ctx, slice, (s) => s.i_load, 0, 4000, chH, chH, "#f43f5e", "BB I_load (A)");
+
+    this._drawGraticule(ctx, w, chH * 2, chH, 0, 1000, "A");
+    this._drawTrace(ctx, slice, (s) => s.i_cell1, 0, 1000, chH * 2, chH, "#4ade80", "BB I_cell1 (A)");
+
+    this._drawGraticule(ctx, w, chH * 3, chH, 0, 50, "%");
+    this._drawTrace(ctx, slice, (s) => s.phase_d1 * 100, 0, 50, chH * 3, chH, "#fbbf24", "BB d1 (%)");
 
     const trigRel = this.bbData.trigger_index - start;
     if (trigRel >= 0 && trigRel < slice.length) {
       const tx = (trigRel / Math.max(1, slice.length - 1)) * w;
-      ctx.strokeStyle = "#ef4444";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(tx, 0);
-      ctx.lineTo(tx, h - 32);
-      ctx.stroke();
-      ctx.fillStyle = "#ef4444";
-      ctx.fillText(`t=0 (BKIN ${this.bbData.bkin_latency_ns}ns)`, Math.min(w - 140, tx + 4), 14);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(tx, 0); ctx.lineTo(tx, h - 32); ctx.stroke();
+      ctx.fillStyle = "#ef4444"; ctx.font = "bold 11px monospace";
+      ctx.fillText(`t=0 (BKIN ${this.bbData.bkin_latency_ns}ns)`, Math.min(w - 150, tx + 4), 14);
     }
-
     if (this.hoverIdx >= start && this.hoverIdx < start + slice.length) {
       const hx = ((this.hoverIdx - start) / Math.max(1, slice.length - 1)) * w;
       const r = recs[this.hoverIdx];
-      ctx.strokeStyle = "rgba(255,255,255,0.45)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(hx, 0);
-      ctx.lineTo(hx, h - 32);
-      ctx.stroke();
-      ctx.fillStyle = "#e2e8f0";
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx, 0); ctx.lineTo(hx, h - 32); ctx.stroke();
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "11px monospace";
       ctx.fillText(`t=${r.t_rel_us}us Vbus=${r.v_bus}V Iload=${r.i_load}A d1=${(r.phase_d1 * 100).toFixed(1)}%`, 8, h - 38);
     }
   }
